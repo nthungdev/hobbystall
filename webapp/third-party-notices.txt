@@ -980,7 +980,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-hono@4.13.17 (MIT)
+hono@4.13.28 (MIT)
 --------------------------------------------------------------------------------
 
 MIT License
@@ -2025,7 +2025,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-vite@8.3.6 (MIT)
+vite@8.3.8 (MIT)
 --------------------------------------------------------------------------------
 
 # Vite core license
