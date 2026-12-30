@@ -11,12 +11,7 @@ import { useUrlState } from "@/lib/url-state";
 
 function setup(route = "/list") {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter
-      initialEntries={[route]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
-      {children}
-    </MemoryRouter>
+    <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
   );
   const { result } = renderHook(
     () => ({
