@@ -1,0 +1,102 @@
+# Production stack: cp .env.example .env, edit it, then `docker compose up -d --build`.
+# With another env file: `docker compose --env-file ../private/staging.env up -d --build`. See "Deployment settings" in README.md.
+# Local dev database only: `docker compose up -d db-dev` (dev profile, published on 127.0.0.1:5432).
+
+# Docker names the database volume after the project, so another name starts an empty database. A missing name must stop
+# the command here: without this line Compose would take the folder name and start a second, empty installation. The
+# same check inside a service does not work, because Compose fills in the folder name first.
+name: "${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME in the env file. If this installation has run before, use the project name that `docker compose ls -a` shows, because the database volume is named after it.}"
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: hobbystall-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      # Fixed here: NODE_ENV and PORT in the env file have no effect with Docker Compose.
+      NODE_ENV: production
+      PORT: "3000"
+      # Only nginx needs this one. Blank here, so setting it does not recreate the API either.
+      EDGE_SECRET: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:3000/api/healthz >/dev/null || exit 1",
+        ]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        APP_NAME: ${APP_NAME:-HobbyStall}
+        SOURCE_URL: ${SOURCE_URL:-}
+    image: hobbystall-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:3000}
+      EDGE_SECRET: ${EDGE_SECRET:-}
+      HSTS: ${HSTS:-}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Postgres for `pnpm dev`; its own volume, so dev data never mixes with the production stack.
+  db-dev:
+    profiles: [dev]
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the env file}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in the env file}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  pgdata-dev:

@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/playwright-report
+**/test-results
+**/.env
+**/.env.*
+!**/.env.example
+**/.backup*.env
+**/*.dump
+**/*.dump.age
+**/*.agekey
+.git
+docs

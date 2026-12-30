@@ -1,0 +1,9 @@
+# Install as /etc/cron.d/hobbystall-backup and edit the values below. For a second copy, install another file.
+# APP_DIR must be a root-owned checkout that nobody else can write to. BACKUP_CONFIG is relative to it, or absolute.
+# This runs daily at 03:00 UTC.
+SHELL=/bin/bash
+CRON_TZ=UTC
+APP_DIR=/opt/hobbystall/webapp
+BACKUP_CONFIG=.backup.env
+BACKUP_LOG=/var/log/hobbystall-backup.log
+0 3 * * * root cd "$APP_DIR" && ./scripts/backup-db.sh --config "$BACKUP_CONFIG" >> "$BACKUP_LOG" 2>&1

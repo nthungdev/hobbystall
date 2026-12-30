@@ -1,0 +1,1 @@
+ALTER TABLE "product_merges" ALTER COLUMN "source_product_id" DROP NOT NULL;

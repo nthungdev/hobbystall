@@ -1,0 +1,20 @@
+# Override for a throwaway test stack. Its own project name is required, see "Browser tests" in README.md.
+services:
+  pokewallet-mock:
+    build:
+      context: e2e/pokewallet-mock
+    image: hobbystall-pokewallet-mock:latest
+
+  api:
+    environment:
+      POKEWALLET_BASE_URL: http://pokewallet-mock:4010
+      POKEWALLET_API_KEY: e2e-mock-key
+      COOKIE_SECURE: "false"
+      APP_ORIGIN: http://localhost:8080
+    depends_on:
+      pokewallet-mock:
+        condition: service_healthy
+
+  web:
+    environment:
+      EDGE_SECRET: e2e-edge-secret

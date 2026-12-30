@@ -1,0 +1,96 @@
+# Rendered by the nginx image entrypoint; ${API_UPSTREAM} is the API base URL (e.g. http://api:3000).
+# add_header is not inherited into a location that sets its own, so each such location repeats the set.
+
+server_tokens off;
+
+# Requests that come through Cloudflare carry X-Edge-Secret, which a Cloudflare rule sets to the EDGE_SECRET of
+# this container. Only those may name the visitor's address in CF-Connecting-IP. The published port also takes requests
+# from the LAN, and behind Docker both can have the same peer address, so that address cannot tell them apart. Without a
+# configured secret no header is trusted.
+map_hash_bucket_size 256;
+map "${EDGE_SECRET}" $edge_secret_state {
+    "" unset;
+    default set;
+}
+map "$edge_secret_state:$http_x_edge_secret" $from_edge {
+    default 0;
+    "set:${EDGE_SECRET}" 1;
+}
+map "$from_edge:$http_cf_connecting_ip" $client_ip {
+    default $remote_addr;
+    "~^1:(?<edge_client_ip>[0-9A-Fa-f.:]+)$" $edge_client_ip;
+}
+
+# A missing asset may exist after the next deploy or rollback, so only found files are cached.
+map $status $asset_cache_control {
+    default "no-store";
+    ~^(200|206|304)$ "public, max-age=31536000, immutable";
+}
+
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types text/css application/javascript application/json image/svg+xml text/plain;
+
+server {
+    listen 8080;
+    listen [::]:8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    absolute_redirect off;
+
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    # nginx leaves out a header with an empty value, so without HSTS there is no rule.
+    add_header Strict-Transport-Security "${HSTS}" always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location /api/ {
+        client_max_body_size 6m;
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Replace any client-sent X-Forwarded-For, so the API (TRUST_PROXY=true) only sees the address chosen above.
+        proxy_set_header X-Forwarded-For $client_ip;
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header X-Edge-Secret "";
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;
+        # The server block above adds the same header, and an answer should hold it once.
+        proxy_hide_header Strict-Transport-Security;
+        proxy_read_timeout 60s;
+    }
+
+    # Vite emits content-hashed file names here.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control $asset_cache_control always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Strict-Transport-Security "${HSTS}" always;
+    }
+
+    location ~ /\. {
+        return 404;
+    }
+
+    # SPA fallback: unknown paths get index.html; never cache the shell.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Strict-Transport-Security "${HSTS}" always;
+    }
+}

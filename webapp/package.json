@@ -1,0 +1,36 @@
+{
+  "name": "hobbystall-webapp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @hobbystall/api --filter @hobbystall/web dev",
+    "build": "pnpm -r --if-present build",
+    "lint": "biome check",
+    "format": "prettier --write . && biome check --write",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "test:int": "pnpm --filter @hobbystall/api test:int",
+    "e2e": "pnpm --filter @hobbystall/e2e e2e",
+    "db:generate": "pnpm --filter @hobbystall/api db:generate",
+    "db:migrate": "pnpm --filter @hobbystall/api db:migrate",
+    "db:seed": "pnpm --filter @hobbystall/api db:seed",
+    "forbidden-words": "node scripts/forbidden-words.mjs",
+    "notices": "node scripts/third-party-notices.mjs",
+    "prepare": "if [ -z \"${CI:-}\" ] && root=$(git rev-parse --show-toplevel 2>/dev/null); then (cd \"$root\" && webapp/node_modules/.bin/husky webapp/.husky); fi"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

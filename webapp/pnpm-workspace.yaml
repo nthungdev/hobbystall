@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# esbuild verifies its platform binary; the others are optional native or postinstall helpers.
+allowBuilds:
+  esbuild: true
+  cpu-features: false
+  msw: false
+  protobufjs: false
+  ssh2: false

@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .market-percent {
+    color: #111827;
+  }
+
+  .market-percent[data-market-tone="green"] {
+    background-color: #93c47d;
+  }
+
+  .market-percent[data-market-tone="light-green"] {
+    background-color: #b6d7a8;
+  }
+
+  .market-percent[data-market-tone="neutral"] {
+    background-color: #fff2cc;
+  }
+
+  .market-percent[data-market-tone="light-red"] {
+    background-color: #ea9999;
+  }
+
+  .market-percent[data-market-tone="red"] {
+    background-color: #e06666;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 19% 35%;
+    --subtle: 210 40% 98%;
+    --border: 214 32% 85%;
+    --input: 215 16% 57%;
+    --ring: 224 76% 48%;
+    --primary: 224 76% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --accent: 214 95% 93%;
+    --accent-foreground: 224 76% 30%;
+    --buy: 163 94% 24%;
+    --buy-soft: 152 76% 94%;
+    --sell: 345 83% 41%;
+    --sell-soft: 356 100% 96%;
+    --convert: 263 70% 50%;
+    --convert-soft: 270 100% 97%;
+    --gain: 163 94% 24%;
+    --loss: 0 72% 42%;
+    --warning: 26 90% 37%;
+    --warning-soft: 48 100% 94%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --skeleton: 214 32% 91%;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --background: 222 47% 7%;
+      --foreground: 214 32% 91%;
+      --card: 222 40% 10%;
+      --card-foreground: 214 32% 91%;
+      --popover: 222 40% 12%;
+      --popover-foreground: 214 32% 91%;
+      --muted: 217 33% 15%;
+      --muted-foreground: 215 20% 65%;
+      --subtle: 222 47% 5%;
+      --border: 217 25% 22%;
+      --input: 215 16% 42%;
+      --ring: 213 94% 68%;
+      --primary: 213 94% 68%;
+      --primary-foreground: 222 47% 7%;
+      --secondary: 217 33% 17%;
+      --secondary-foreground: 214 32% 91%;
+      --accent: 217 50% 20%;
+      --accent-foreground: 213 94% 80%;
+      --buy: 158 64% 52%;
+      --buy-soft: 164 86% 12%;
+      --sell: 351 95% 71%;
+      --sell-soft: 343 60% 14%;
+      --convert: 255 92% 76%;
+      --convert-soft: 263 50% 16%;
+      --gain: 158 64% 52%;
+      --loss: 0 91% 71%;
+      --warning: 43 96% 56%;
+      --warning-soft: 32 60% 12%;
+      --destructive: 0 72% 51%;
+      --destructive-foreground: 0 0% 100%;
+      --skeleton: 217 33% 17%;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --background: 222 47% 7%;
+    --foreground: 214 32% 91%;
+    --card: 222 40% 10%;
+    --card-foreground: 214 32% 91%;
+    --popover: 222 40% 12%;
+    --popover-foreground: 214 32% 91%;
+    --muted: 217 33% 15%;
+    --muted-foreground: 215 20% 65%;
+    --subtle: 222 47% 5%;
+    --border: 217 25% 22%;
+    --input: 215 16% 42%;
+    --ring: 213 94% 68%;
+    --primary: 213 94% 68%;
+    --primary-foreground: 222 47% 7%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 214 32% 91%;
+    --accent: 217 50% 20%;
+    --accent-foreground: 213 94% 80%;
+    --buy: 158 64% 52%;
+    --buy-soft: 164 86% 12%;
+    --sell: 351 95% 71%;
+    --sell-soft: 343 60% 14%;
+    --convert: 255 92% 76%;
+    --convert-soft: 263 50% 16%;
+    --gain: 158 64% 52%;
+    --loss: 0 91% 71%;
+    --warning: 43 96% 56%;
+    --warning-soft: 32 60% 12%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --skeleton: 217 33% 17%;
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-base text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Native controls keep a visible ring; never remove the outline without replacing it. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* iOS zooms into inputs under 16px; mobile inputs use text-md. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 100ms !important;
+      transition-property: opacity !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skeleton {
+    @apply rounded-md bg-skeleton motion-safe:animate-pulse;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

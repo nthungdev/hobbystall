@@ -1,0 +1,32 @@
+# Images and actions are pinned to one exact version. These monthly pull requests bring in their security fixes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directories:
+      - /webapp/apps/api
+      - /webapp/apps/web
+      - /webapp/e2e/pokewallet-mock
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns: ['*']
+    ignore:
+      # A new major version needs its own work.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: docker-compose
+    directory: /webapp
+    schedule:
+      interval: monthly
+    ignore:
+      # A new PostgreSQL major version cannot read the old data folder.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']

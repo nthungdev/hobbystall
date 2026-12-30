@@ -1,0 +1,139 @@
+{
+  "sets": [
+    {
+      "set_id": "23237",
+      "name": "Pokemon Card 151",
+      "set_code": "SV2a",
+      "language": "ja",
+      "release_date": "16th June, 2023",
+      "card_count": 165
+    },
+    {
+      "set_id": "24380",
+      "name": "Surging Sparks",
+      "set_code": "SSP",
+      "language": "en",
+      "release_date": "8th November, 2024",
+      "card_count": 191
+    }
+  ],
+  "cards": [
+    {
+      "id": "pk-e2e-pikachu-025",
+      "card_info": {
+        "name": "Pikachu",
+        "set_name": "Pokemon Card 151",
+        "set_code": "SV2a",
+        "set_id": "23237",
+        "card_number": "025/165",
+        "rarity": "Common",
+        "card_type": "Pokemon",
+        "product_type": "card"
+      },
+      "tcgplayer": {
+        "url": "https://www.tcgplayer.com/product/900001",
+        "prices": [
+          {
+            "sub_type_name": "Normal",
+            "low_price": 8,
+            "mid_price": 9.5,
+            "high_price": 14,
+            "market_price": 10,
+            "direct_low_price": 9,
+            "updated_at": "2026-11-07T05:14:43.451818"
+          },
+          {
+            "sub_type_name": "Reverse Holofoil",
+            "low_price": 12,
+            "mid_price": 15,
+            "high_price": 20,
+            "market_price": 16.5,
+            "direct_low_price": null,
+            "updated_at": "2026-11-07T05:14:43.451818"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pk-e2e-meowth-062",
+      "card_info": {
+        "name": "Meowth ex",
+        "set_name": "Pokemon Card 151",
+        "set_code": "SV2a",
+        "set_id": "23237",
+        "card_number": "062/088",
+        "rarity": "Double Rare",
+        "card_type": "Pokemon",
+        "product_type": "card"
+      },
+      "tcgplayer": {
+        "url": "https://www.tcgplayer.com/product/900002",
+        "prices": [
+          {
+            "sub_type_name": "Holofoil",
+            "low_price": 1,
+            "mid_price": 2,
+            "high_price": 5,
+            "market_price": 2.5,
+            "direct_low_price": null,
+            "updated_at": "2026-11-07T05:14:43.451818"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pk-e2e-pikachu-ex-238",
+      "card_info": {
+        "name": "Pikachu ex",
+        "set_name": "Surging Sparks",
+        "set_code": "SSP",
+        "set_id": "24380",
+        "card_number": "238/191",
+        "rarity": "Special Illustration Rare",
+        "card_type": "Pokemon",
+        "product_type": "card"
+      },
+      "tcgplayer": {
+        "url": "https://www.tcgplayer.com/product/900003",
+        "prices": [
+          {
+            "sub_type_name": "Holofoil",
+            "low_price": 380,
+            "mid_price": 420,
+            "high_price": 600,
+            "market_price": 410.25,
+            "direct_low_price": null,
+            "updated_at": "2026-11-07T05:14:43.451818"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pk-e2e-ssp-booster-box",
+      "card_info": {
+        "name": "Surging Sparks Booster Box",
+        "set_name": "Surging Sparks",
+        "set_code": "SSP",
+        "set_id": "24380",
+        "card_number": "",
+        "rarity": "",
+        "card_type": "",
+        "product_type": "sealed"
+      },
+      "tcgplayer": {
+        "url": "https://www.tcgplayer.com/product/900004",
+        "prices": [
+          {
+            "sub_type_name": "Normal",
+            "low_price": 150,
+            "mid_price": 165,
+            "high_price": 200,
+            "market_price": 160,
+            "direct_low_price": null,
+            "updated_at": "2026-11-07T05:14:43.451818"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+node_modules/
+dist/
+demos/
+.DS_Store
+
+# Credentials and settings. Only the .example files belong in git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+.backup*.env
+.clasp.json
+.clasprc.json
+*.agekey
+*.key
+*.pem
+
+# Database dumps and sheet exports hold business data.
+*.dump
+*.dump.age
+*.csv
+*.xlsx
