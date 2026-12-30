@@ -15,7 +15,9 @@ function safeNext(next: string | null): string {
   )
     return "/";
   const target = new URL(next, window.location.origin);
-  return target.origin === window.location.origin
+  // The URL parser turns "/.//host" into "//host", which the router refuses as another site.
+  return target.origin === window.location.origin &&
+    !target.pathname.startsWith("//")
     ? `${target.pathname}${target.search}${target.hash}`
     : "/";
 }
