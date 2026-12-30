@@ -4,7 +4,7 @@ import {
   MAX_IMPORT_ISSUES,
 } from "@hobbystall/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import {
@@ -171,5 +171,28 @@ describe("Leaving a started import with the Back button", () => {
     expect(
       await screen.findByRole("heading", { name: "Other page" }),
     ).toBeVisible();
+  });
+
+  it("still asks after a double click on Discard when the page stays open, as under a drawer", async () => {
+    window.history.replaceState(null, "", "/catalog");
+    router = createBrowserRouter([{ path: "*", element: <ImportPage /> }]);
+    await router.navigate("/settings/import");
+    const user = await openPreview({}, router);
+    window.history.back();
+    const discard = await screen.findByRole("button", { name: "Discard" });
+    act(() => {
+      discard.click();
+      discard.click();
+    });
+    await waitFor(() => expect(window.location.pathname).toBe("/catalog"));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    act(() => void router.navigate("/inventory"));
+    await user.click(await screen.findByRole("button", { name: "Keep going" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(window.location.pathname).toBe("/catalog");
   });
 });
