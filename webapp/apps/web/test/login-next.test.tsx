@@ -11,6 +11,8 @@ it.each([
   ["/\t/evil.example", "/"],
   ["/.//evil.example", "/"],
   ["/x/..//evil.example", "/"],
+  ["/%2e//evil.example", "/"],
+  ["/x/%2E%2e//evil.example", "/"],
   ["https://evil.example/", "/"],
   ["/login?next=/catalog", "/"],
 ])(
