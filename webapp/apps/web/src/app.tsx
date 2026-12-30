@@ -257,18 +257,9 @@ function DrawerRoutes() {
 }
 
 function createRouter(queryClient: QueryClient) {
-  const router = createBrowserRouter(
-    [{ path: "*", element: <Root />, errorElement: <RouteError /> }],
-    {
-      future: {
-        v7_relativeSplatPath: true,
-        v7_fetcherPersist: true,
-        v7_normalizeFormMethod: true,
-        v7_partialHydration: true,
-        v7_skipActionErrorRevalidation: true,
-      },
-    },
-  );
+  const router = createBrowserRouter([
+    { path: "*", element: <Root />, errorElement: <RouteError /> },
+  ]);
   setUnauthenticatedHandler(() => {
     if (router.state.location.pathname.startsWith("/login")) return;
     expireSession(queryClient);
@@ -284,10 +275,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
-          <RouterProvider
-            router={router}
-            future={{ v7_startTransition: true }}
-          />
+          <RouterProvider router={router} />
           <Toaster />
         </TooltipProvider>
       </AuthProvider>
