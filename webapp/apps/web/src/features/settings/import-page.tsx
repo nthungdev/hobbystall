@@ -786,6 +786,10 @@ export default function ImportPage() {
     ({ currentLocation, nextLocation }) =>
       dirty && currentLocation.pathname !== nextLocation.pathname,
   );
+  const discarding = useRef(false);
+  useEffect(() => {
+    if (blocker.state === "blocked") discarding.current = false;
+  }, [blocker.state]);
   useEffect(() => {
     if (!dirty) return undefined;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -948,13 +952,20 @@ export default function ImportPage() {
       <History />
       <ConfirmDialog
         open={blocker.state === "blocked"}
-        onOpenChange={(open) => (open ? undefined : blocker.reset?.())}
+        onOpenChange={(open) => {
+          // Discard closes the dialog too, before the Back button has left the page. A reset then would block it again.
+          if (!(open || discarding.current)) blocker.reset?.();
+        }}
         title="Discard this import?"
         description="The preview is kept in the history, but nothing is imported."
         confirmLabel="Discard"
         cancelLabel="Keep going"
         destructive
-        onConfirm={() => blocker.proceed?.()}
+        onConfirm={() => {
+          if (discarding.current) return;
+          discarding.current = true;
+          blocker.proceed?.();
+        }}
       />
     </div>
   );
