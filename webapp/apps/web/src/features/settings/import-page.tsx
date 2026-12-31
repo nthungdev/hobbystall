@@ -782,13 +782,17 @@ export default function ImportPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const dirty = step > 0 && step < 3 && !result;
+  // True from Discard until the page shows the result, which takes a while when the next page or drawer has to load.
+  // Another step in that time is not asked about, because the question would open under the drawer.
+  const discarding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      dirty &&
+      !discarding.current &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
-  const discarding = useRef(false);
   useEffect(() => {
-    if (blocker.state === "blocked") discarding.current = false;
+    if (blocker.state === "unblocked") discarding.current = false;
   }, [blocker.state]);
   useEffect(() => {
     if (!dirty) return undefined;

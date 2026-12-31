@@ -7,10 +7,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
   createMemoryRouter,
   RouterProvider,
+  useLocation,
 } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/components/auth/auth-provider";
@@ -194,5 +196,49 @@ describe("Leaving a started import with the Back button", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
     expect(window.location.pathname).toBe("/catalog");
+  });
+
+  it("goes back without a second question while a drawer over the page loads, and asks the next time", async () => {
+    let drawerLoaded = () => {};
+    const Drawer = lazy(
+      () =>
+        new Promise<{ default: () => JSX.Element }>((resolve) => {
+          drawerLoaded = () => resolve({ default: () => <p>Drawer</p> });
+        }),
+    );
+    function PageWithDrawer() {
+      const { pathname } = useLocation();
+      return (
+        <>
+          <ImportPage />
+          <Suspense fallback={null}>
+            {pathname === "/transactions/new" ? <Drawer /> : null}
+          </Suspense>
+        </>
+      );
+    }
+    window.history.replaceState(null, "", "/settings/import");
+    router = createBrowserRouter([{ path: "*", element: <PageWithDrawer /> }]);
+    const user = await openPreview({}, router);
+    act(() => void router.navigate("/transactions/new"));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(window.location.pathname).toBe("/transactions/new");
+
+    // React keeps the old page and its dialog on screen until the drawer is there.
+    window.history.back();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/import"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    await act(async () => drawerLoaded());
+    expect(screen.queryByText("Drawer")).not.toBeInTheDocument();
+    act(() => void router.navigate("/inventory"));
+    await user.click(await screen.findByRole("button", { name: "Keep going" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(window.location.pathname).toBe("/settings/import");
   });
 });
