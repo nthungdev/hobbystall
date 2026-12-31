@@ -859,10 +859,18 @@ export default function LinkProductsPage() {
   const unselect = (id: string) =>
     setSelected(({ [id]: _removed, ...rest }) => rest);
 
+  // True from "Leave anyway" until the page shows the result, which takes a while when the next page or drawer has to
+  // load. Another step in that time is not asked about, because the question would open under the drawer.
+  const leaving = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      inFlight && currentLocation.pathname !== nextLocation.pathname,
+      inFlight &&
+      !leaving.current &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
+  useEffect(() => {
+    if (blocker.state === "unblocked") leaving.current = false;
+  }, [blocker.state]);
   useEffect(() => {
     if (!inFlight) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -1163,13 +1171,18 @@ export default function LinkProductsPage() {
       <ConfirmDialog
         open={blocker.state === "blocked"}
         onOpenChange={(isOpen) => {
-          if (!isOpen && blocker.state === "blocked") blocker.reset();
+          // "Leave anyway" closes the dialog too, before a step back has left the page. A reset then would block it again.
+          if (!(isOpen || leaving.current)) blocker.reset?.();
         }}
         title="A link is still saving"
         description="Leave now and it still finishes on the server, but you won't see its result here. Rows already linked stay linked."
         confirmLabel="Leave anyway"
         cancelLabel="Stay"
-        onConfirm={() => blocker.state === "blocked" && blocker.proceed()}
+        onConfirm={() => {
+          if (leaving.current) return;
+          leaving.current = true;
+          blocker.proceed?.();
+        }}
       />
     </div>
   );

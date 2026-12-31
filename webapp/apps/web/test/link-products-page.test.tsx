@@ -5,11 +5,17 @@ import {
   productFixture,
 } from "@hobbystall/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { lazy, Suspense } from "react";
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  RouterProvider,
+  useLocation,
+} from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import LinkProductsPage from "@/features/catalog/link-products-page";
 import { startLinkSession } from "@/features/catalog/link-session";
 import { db, server } from "./setup";
@@ -90,18 +96,19 @@ function searches() {
   return queries;
 }
 
-function renderPage() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  const router = createMemoryRouter(
+function renderPage(
+  router = createMemoryRouter(
     [
       { path: "/catalog/link", element: <LinkProductsPage /> },
       { path: "/catalog", element: <p>Catalog page</p> },
       { path: "/catalog/:id", element: <p>Product page</p> },
     ],
     { initialEntries: ["/catalog?q=frog", "/catalog/link"], initialIndex: 1 },
-  );
+  ),
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   const view = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -500,5 +507,132 @@ describe("Link to PokeWallet page", () => {
     expect(
       screen.getByRole("link", { name: "Select products" }),
     ).toHaveAttribute("href", "/catalog?pokewalletLink=unlinked");
+  });
+});
+
+describe("Leaving with the Back button while a link is saving", () => {
+  let router: ReturnType<typeof createBrowserRouter>;
+  let finishSaving: () => void;
+
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => {
+    finishSaving();
+    router.dispose();
+    window.history.replaceState(null, "", "/");
+  });
+
+  // A memory router goes back at once. Only a browser router goes back later, as the Back button does.
+  async function goBackWhileSaving(
+    routes = [
+      { path: "/catalog/link", element: <LinkProductsPage /> },
+      { path: "*", element: <p>Catalog page</p> },
+    ],
+  ) {
+    const { frog } = seed();
+    const saving = new Promise<undefined>((resolve) => {
+      finishSaving = () => resolve(undefined);
+    });
+    server.use(
+      http.post("*/api/products/:id/pokewallet-link/confirm", () => saving),
+    );
+    startLinkSession([frog], {}, "/catalog?q=frog");
+    window.history.replaceState(null, "", "/catalog?q=frog");
+    router = createBrowserRouter(routes);
+    await router.navigate("/catalog/link");
+    const { user } = renderPage(router);
+    await user.click(
+      await screen.findByRole("button", { name: /^Link Frogadier/ }),
+    );
+    await screen.findAllByText("Linking…");
+    window.history.back();
+    await screen.findByRole("alertdialog", { name: "A link is still saving" });
+    return user;
+  }
+  const dialogCloses = () =>
+    waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+
+  it("leaves after Leave anyway", async () => {
+    const user = await goBackWhileSaving();
+    await user.click(screen.getByRole("button", { name: "Leave anyway" }));
+    expect(await screen.findByText("Catalog page")).toBeVisible();
+    expect(window.location.pathname + window.location.search).toBe(
+      "/catalog?q=frog",
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("stays after Stay, and asks again the next time", async () => {
+    const user = await goBackWhileSaving();
+    await user.click(screen.getByRole("button", { name: "Stay" }));
+    await dialogCloses();
+    expect(window.location.pathname).toBe("/catalog/link");
+    window.history.back();
+    await user.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+    expect(await screen.findByText("Catalog page")).toBeVisible();
+  });
+
+  it("still asks after a double click on Leave anyway when the page stays open, as under a drawer", async () => {
+    const user = await goBackWhileSaving([
+      { path: "*", element: <LinkProductsPage /> },
+    ]);
+    const leave = screen.getByRole("button", { name: "Leave anyway" });
+    act(() => {
+      leave.click();
+      leave.click();
+    });
+    await waitFor(() => expect(window.location.pathname).toBe("/catalog"));
+    await dialogCloses();
+    act(() => void router.navigate("/inventory"));
+    await user.click(await screen.findByRole("button", { name: "Stay" }));
+    await dialogCloses();
+    expect(window.location.pathname).toBe("/catalog");
+  });
+
+  it("goes back without a second question while a drawer over the page loads, and asks the next time", async () => {
+    let drawerLoaded = () => {};
+    const Drawer = lazy(
+      () =>
+        new Promise<{ default: () => JSX.Element }>((resolve) => {
+          drawerLoaded = () => resolve({ default: () => <p>Drawer</p> });
+        }),
+    );
+    function PageWithDrawer() {
+      const { pathname } = useLocation();
+      return (
+        <>
+          <LinkProductsPage />
+          <Suspense fallback={null}>
+            {pathname === "/transactions/new" ? <Drawer /> : null}
+          </Suspense>
+        </>
+      );
+    }
+    const user = await goBackWhileSaving([
+      { path: "*", element: <PageWithDrawer /> },
+    ]);
+    await user.click(screen.getByRole("button", { name: "Stay" }));
+    await dialogCloses();
+    act(() => void router.navigate("/transactions/new"));
+    await user.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+    expect(window.location.pathname).toBe("/transactions/new");
+
+    // React keeps the old page and its dialog on screen until the drawer is there.
+    window.history.back();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/catalog/link"),
+    );
+    await dialogCloses();
+    await act(async () => drawerLoaded());
+    expect(screen.queryByText("Drawer")).not.toBeInTheDocument();
+    act(() => void router.navigate("/inventory"));
+    await user.click(await screen.findByRole("button", { name: "Stay" }));
+    await dialogCloses();
+    expect(window.location.pathname).toBe("/catalog/link");
   });
 });
