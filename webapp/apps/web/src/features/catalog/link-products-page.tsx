@@ -859,13 +859,17 @@ export default function LinkProductsPage() {
   const unselect = (id: string) =>
     setSelected(({ [id]: _removed, ...rest }) => rest);
 
+  // True from "Leave anyway" until the page shows the result, which takes a while when the next page or drawer has to
+  // load. Another step in that time is not asked about, because the question would open under the drawer.
+  const leaving = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      inFlight && currentLocation.pathname !== nextLocation.pathname,
+      inFlight &&
+      !leaving.current &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
-  const leaving = useRef(false);
   useEffect(() => {
-    if (blocker.state === "blocked") leaving.current = false;
+    if (blocker.state === "unblocked") leaving.current = false;
   }, [blocker.state]);
   useEffect(() => {
     if (!inFlight) return;
