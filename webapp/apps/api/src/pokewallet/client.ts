@@ -141,7 +141,12 @@ export class PokewalletClient {
     );
   }
 
-  card(id: string, lang: string, background = false): Promise<PwResult<Card>> {
+  card(
+    id: string,
+    lang: string,
+    background = false,
+    reuse?: () => Promise<Card | null>,
+  ): Promise<PwResult<Card>> {
     return this.cachedJson(
       this.cardFlights,
       "card",
@@ -151,34 +156,34 @@ export class PokewalletClient {
       {
         onFresh: (card) => this.snapshotPrices(card, this.now()),
         reservedQuota: background ? 1 : 0,
+        reuse,
       },
     );
   }
 
+  /** A card in the default language, taken from a search when no unexpired card is cached. */
+  searchedCard(id: string): Promise<PwResult<Card>> {
+    return this.card(id, "", false, () => this.cardFromSearch(id));
+  }
+
   /**
-   * A card in the default language, taken from a search that returned it with a price when no unexpired card is cached.
-   * That search then counts as the card's cache entry, with the search's own age, so it also covers an upstream failure.
+   * The card as a fresh search returned it with a price, or null. That search then counts as the card's cache entry, with
+   * the search's own age, so it also covers an upstream failure.
    */
-  async searchedCard(id: string): Promise<PwResult<Card>> {
+  private async cardFromSearch(id: string): Promise<Card | null> {
+    const search = await readSearchWithCard(this.db, id, this.now());
+    const card = cardListSchema
+      .safeParse(search?.body)
+      .data?.cards.find((found) => found.id === id);
+    if (!(search && card && hasMarketPrice(card))) return null;
     const key = cacheKey(cardUrl(id, "", this.baseUrl));
-    const now = this.now();
-    const cached = await readCache(this.db, key);
-    if (!cached || cached.expiresAt.getTime() <= now.getTime()) {
-      const search = await readSearchWithCard(this.db, id, now);
-      const card = cardListSchema
-        .safeParse(search?.body)
-        .data?.cards.find((found) => found.id === id);
-      if (search && card && hasMarketPrice(card)) {
-        await writeCache(
-          this.db,
-          { key, kind: "card", body: card },
-          search.fetchedAt,
-        );
-        await this.snapshotPrices(card, search.fetchedAt);
-        return { data: card, stale: false };
-      }
-    }
-    return this.card(id, "");
+    await writeCache(
+      this.db,
+      { key, kind: "card", body: card },
+      search.fetchedAt,
+    );
+    await this.snapshotPrices(card, search.fetchedAt);
+    return card;
   }
 
   async image(id: string): Promise<PwImage> {
@@ -265,6 +270,8 @@ export class PokewalletClient {
       reservedQuota?: number;
       /** Stored beside the data; the schema drops it on the way out. */
       cacheExtra?: Record<string, unknown>;
+      /** Data already at hand that saves the upstream call. It runs inside the flight and does its own cache write. */
+      reuse?: () => Promise<T | null>;
     } = {},
   ): Promise<PwResult<T>> {
     const key = cacheKey(url);
@@ -279,6 +286,8 @@ export class PokewalletClient {
       return { data: staleData, stale: false };
 
     return flights.run(key, async () => {
+      const reused = await options.reuse?.();
+      if (reused) return { data: reused, stale: false };
       const upstream = await this.request(url, options.reservedQuota);
       if (!upstream.ok) {
         if (upstream.retryable && staleData !== null)

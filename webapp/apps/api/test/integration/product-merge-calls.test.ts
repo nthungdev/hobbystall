@@ -6,6 +6,7 @@ import {
   productMergeListResponseSchema,
   productSchema,
 } from "@hobbystall/shared";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { priceSnapshots } from "../../src/db/schema";
 import {
@@ -173,6 +174,21 @@ describe("PokéWallet calls of a product merge", () => {
       pokewalletCardId: CARD_ID,
       variant: "Holofoil",
     });
+  });
+
+  it("keeps one price snapshot when several previews run at once", async () => {
+    const ids = await twoProducts();
+    await search();
+    // Open the pool's connections first. Otherwise one preview finishes before the others have a connection.
+    await Promise.all(
+      [1, 2, 3, 4, 5].map(() => t.db.execute(sql`SELECT pg_sleep(0.1)`)),
+    );
+    expect(
+      await calls(() =>
+        Promise.all([preview(ids), preview(ids), preview(ids)]),
+      ),
+    ).toBe(0);
+    expect(await t.db.select().from(priceSnapshots)).toHaveLength(1);
   });
 
   it("reads the price again at confirm once the search is 15 minutes old", async () => {
