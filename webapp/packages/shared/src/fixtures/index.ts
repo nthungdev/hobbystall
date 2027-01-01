@@ -605,6 +605,8 @@ export const responseFixtures: { [K in JsonRouteKey]: RouteResponse<K> } = {
     pokewallet: { configured: false, source: null },
     quota: null,
   },
+  "settings.putThumbnails": { tcgplayer: true },
+  "thumbnails.get": { tcgplayer: false },
   "marketLimits.get": marketLimitsFixture,
   "marketLimits.save": {
     ...marketLimitsFixture,

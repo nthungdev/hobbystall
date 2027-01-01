@@ -25,6 +25,7 @@ import { marketLimitsRoutes } from "./routes/market-limits";
 import { pokewalletRoutes } from "./routes/pokewallet";
 import { productsRoutes } from "./routes/products";
 import { settingsRoutes } from "./routes/settings";
+import { thumbnailsRoutes } from "./routes/thumbnails";
 import { transactionsRoutes } from "./routes/transactions";
 import { usersRoutes } from "./routes/users";
 
@@ -101,7 +102,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
-  app.use("*", requestContext(services), securityHeaders(services.env));
+  app.use("*", requestContext(services), securityHeaders(services));
 
   const api = new Hono<AppEnv>();
   api.use("*", noStore(), csrf(), jsonBodyLimit(), session());
@@ -121,6 +122,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   api.route("/exports", exportsRoutes);
   api.route("/audit", auditRoutes);
   api.route("/settings", settingsRoutes);
+  api.route("/thumbnails", thumbnailsRoutes);
   app.route(API_BASE_PATH, api);
 
   if (services.env.STATIC_DIR) mountStatic(app, services.env.STATIC_DIR);

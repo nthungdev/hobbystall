@@ -35,3 +35,8 @@ export type PutPokewalletKeyRequest = z.input<
 >;
 export const putPokewalletKeyResponseSchema = settingsResponseSchema;
 export const deletePokewalletKeyResponseSchema = settingsResponseSchema;
+
+// GET /thumbnails · PUT /settings/thumbnails
+/** `tcgplayer`: price checker results show pictures that the browser loads from TCGplayer. */
+export const thumbnailsSchema = z.object({ tcgplayer: z.boolean() });
+export type Thumbnails = z.infer<typeof thumbnailsSchema>;

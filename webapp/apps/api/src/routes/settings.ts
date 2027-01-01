@@ -1,4 +1,7 @@
-import { putPokewalletKeyRequestSchema } from "@hobbystall/shared";
+import {
+  putPokewalletKeyRequestSchema,
+  thumbnailsSchema,
+} from "@hobbystall/shared";
 import { Hono } from "hono";
 import { type AppContext, type AppEnv, serviceCtx } from "../context";
 import { ok, parseJson } from "../lib/http";
@@ -9,6 +12,7 @@ import {
   removePokewalletKey,
   setPokewalletKey,
 } from "../services/settings";
+import { saveThumbnails } from "../services/thumbnails";
 
 function keyConfig(c: AppContext): KeyConfig {
   const { env } = c.get("app");
@@ -32,6 +36,10 @@ export const settingsRoutes = new Hono<AppEnv>()
         serviceCtx(c),
       ),
     );
+  })
+  .put("/thumbnails", async (c) => {
+    const body = await parseJson(c, thumbnailsSchema);
+    return ok(c, await saveThumbnails(c.get("db"), body, serviceCtx(c)));
   })
   .delete("/pokewallet-key", async (c) =>
     ok(c, await removePokewalletKey(c.get("db"), keyConfig(c), serviceCtx(c))),
