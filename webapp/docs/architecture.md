@@ -191,7 +191,7 @@ Dashboard profit for a period uses the current all-time `avg_buy_cost`, as the s
 | GET /audit | A | paged, filterable |
 | GET /settings · PUT, DELETE /settings/pokewallet-key | A | `{pokewallet:{configured,source:'env'|'db'|null},quota}`; PUT `{apiKey}` clears the quota |
 | PUT /settings/thumbnails | A | `{tcgplayer}`; off by default, audited |
-| GET /thumbnails | public | `{tcgplayer}`, and `X-Tcgplayer-Pictures: on` while it is on. nginx asks before it sends the page |
+| GET /thumbnails | public | `{tcgplayer}`, and `X-Tcgplayer-Pictures: on` while it is on. nginx asks before it sends the page. The answer is kept for 10 s and dropped when the setting is saved; a database that fails or takes over 1 s counts as off |
 | GET /market-limits · PUT, DELETE /market-limits/:side | V | side is buy or sell; the signed-in user's own color limits. PUT `{limits:[n,n,n,n]}`, DELETE resets to the default; each answers `{buy,sell}`, both `{limits,defaults,custom}`. Not audited, because admins read the audit log |
 | GET /healthz · /readyz | public | `{ok}` · `{ok,db,migrations}`, 503 until ready |
 

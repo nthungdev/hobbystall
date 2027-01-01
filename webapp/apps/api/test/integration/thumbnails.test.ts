@@ -1,7 +1,7 @@
 import { thumbnailsSchema } from "@hobbystall/shared";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { auditLog } from "../../src/db/schema";
+import { auditLog, settings } from "../../src/db/schema";
 import { createTestApp, dataOf, type Session, type TestApp } from "../helpers";
 
 let t: TestApp;
@@ -51,6 +51,17 @@ describe("TCGplayer thumbnails setting", () => {
     for (const value of ["true", 1, null, undefined])
       expect((await save(admin, value)).status).toBe(400);
     expect((await read()).data).toEqual({ tcgplayer: false });
+  });
+
+  it("answers from memory until the cache time is over or the setting is saved", async () => {
+    expect((await read()).data).toEqual({ tcgplayer: false });
+    // A change made behind the app's back, as by another API process.
+    await t.db
+      .insert(settings)
+      .values({ key: "tcgplayer_thumbnails", value: true });
+    expect((await read()).data).toEqual({ tcgplayer: false });
+    await save(admin, true);
+    expect((await read()).data).toEqual({ tcgplayer: true });
   });
 
   it("records who changed it", async () => {

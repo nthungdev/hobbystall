@@ -12,7 +12,6 @@ import {
   removePokewalletKey,
   setPokewalletKey,
 } from "../services/settings";
-import { saveThumbnails } from "../services/thumbnails";
 
 function keyConfig(c: AppContext): KeyConfig {
   const { env } = c.get("app");
@@ -39,7 +38,7 @@ export const settingsRoutes = new Hono<AppEnv>()
   })
   .put("/thumbnails", async (c) => {
     const body = await parseJson(c, thumbnailsSchema);
-    return ok(c, await saveThumbnails(c.get("db"), body, serviceCtx(c)));
+    return ok(c, await c.get("app").thumbnails.save(body, serviceCtx(c)));
   })
   .delete("/pokewallet-key", async (c) =>
     ok(c, await removePokewalletKey(c.get("db"), keyConfig(c), serviceCtx(c))),

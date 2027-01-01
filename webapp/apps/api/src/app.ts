@@ -28,6 +28,7 @@ import { settingsRoutes } from "./routes/settings";
 import { thumbnailsRoutes } from "./routes/thumbnails";
 import { transactionsRoutes } from "./routes/transactions";
 import { usersRoutes } from "./routes/users";
+import { ThumbnailSetting } from "./services/thumbnails";
 
 export type { AppDeps, AppEnv, AppServices } from "./context";
 
@@ -44,6 +45,9 @@ export function resolveServices(deps: AppDeps): AppServices {
     readiness: deps.readiness ?? { migrations: true },
     now,
     limiters: deps.limiters ?? createRateLimiters(),
+    thumbnails:
+      deps.thumbnails ??
+      new ThumbnailSetting({ db: deps.db, logger: deps.logger, now }),
     oauthFetch: deps.oauthFetch ?? fetch,
     googleKeySet: deps.googleKeySet,
     pokewallet: new PokewalletClient({

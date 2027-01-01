@@ -1,30 +1,23 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../src/context";
-import type { Executor } from "../../src/db/client";
+import type { Db } from "../../src/db/client";
 import { securityHeaders } from "../../src/middleware/security-headers";
+import { ThumbnailSetting } from "../../src/services/thumbnails";
 
-/** A database whose thumbnail setting is `value`, or one that fails. */
-const dbWith = (value: boolean | Error) => {
-  const select = vi.fn(() => ({
-    from: () => ({
-      where: async () => {
-        if (value instanceof Error) throw value;
-        return [{ value }];
-      },
-    }),
-  }));
-  return { db: { select } as unknown as Executor, select };
-};
-
-const logger = { warn: vi.fn() };
+/** The setting as the page headers read it. */
+const settingIs = (tcgplayer: boolean) => ({
+  get: vi.fn(async () => ({ tcgplayer })),
+});
 
 const headersFor = async (HSTS?: string) => {
   const app = new Hono<AppEnv>();
-  const { db } = dbWith(false);
   app.use(
     "*",
-    securityHeaders({ env: { HSTS, STATIC_DIR: undefined }, db, logger }),
+    securityHeaders({
+      env: { HSTS, STATIC_DIR: undefined },
+      thumbnails: settingIs(false),
+    }),
   );
   app.get("/", (c) => c.text("ok"));
   return (await app.request("/")).headers;
@@ -36,17 +29,17 @@ const WITH_PICTURES =
 
 const policyFor = async (
   path: string,
-  value: boolean | Error,
+  value: boolean,
   { STATIC_DIR }: { STATIC_DIR?: string } = { STATIC_DIR: "/app/public" },
 ) => {
   const app = new Hono<AppEnv>();
-  const { db, select } = dbWith(value);
-  app.use("*", securityHeaders({ env: { STATIC_DIR }, db, logger }));
+  const thumbnails = settingIs(value);
+  app.use("*", securityHeaders({ env: { STATIC_DIR }, thumbnails }));
   app.all("*", (c) => c.text("ok"));
   const response = await app.request(path);
   return {
     policy: response.headers.get("content-security-policy"),
-    reads: select.mock.calls.length,
+    reads: thumbnails.get.mock.calls.length,
   };
 };
 
@@ -72,16 +65,32 @@ describe("pictures from TCGplayer on a single-service deploy", () => {
     },
   );
 
+  it("do not hold up a page while the database does not answer", async () => {
+    const stalled = {
+      select: () => ({ from: () => ({ where: () => new Promise(() => {}) }) }),
+    } as unknown as Db;
+    const app = new Hono<AppEnv>();
+    const thumbnails = new ThumbnailSetting({
+      db: stalled,
+      logger: { warn: vi.fn() },
+      timeoutMs: 20,
+    });
+    app.use(
+      "*",
+      securityHeaders({ env: { STATIC_DIR: "/app/public" }, thumbnails }),
+    );
+    app.get("/prices", (c) => c.text("ok"));
+    const response = await app.request("/prices");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-security-policy")).toContain(
+      USUAL_IMAGES,
+    );
+  });
+
   it("are not asked about where nginx sends the pages", async () => {
     const answer = await policyFor("/prices", true, {});
     expect(answer.policy).toContain(USUAL_IMAGES);
     expect(answer.reads).toBe(0);
-  });
-
-  it("stay off when the setting cannot be read", async () => {
-    const answer = await policyFor("/prices", new Error("database is down"));
-    expect(answer.policy).toContain(USUAL_IMAGES);
-    expect(logger.warn).toHaveBeenCalled();
   });
 });
 

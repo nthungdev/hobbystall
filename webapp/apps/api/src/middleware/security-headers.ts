@@ -2,11 +2,8 @@ import { API_BASE_PATH, TCGPLAYER_IMAGE_ORIGIN } from "@hobbystall/shared";
 import type { MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "../context";
-import type { Executor } from "../db/client";
 import type { Env } from "../env";
-import type { Logger } from "../logger";
-import { getThumbnails } from "../services/thumbnails";
-import { errorForLog } from "./error-handler";
+import type { ThumbnailSetting } from "../services/thumbnails";
 
 function headers(HSTS: string | undefined, pictureHosts: string[]) {
   return secureHeaders({
@@ -43,29 +40,18 @@ function mayBePage(method: string, path: string): boolean {
  */
 export function securityHeaders({
   env: { HSTS, STATIC_DIR },
-  db,
-  logger,
+  thumbnails,
 }: {
   env: Pick<Env, "HSTS" | "STATIC_DIR">;
-  db: Executor;
-  logger: Pick<Logger, "warn">;
+  thumbnails: Pick<ThumbnailSetting, "get">;
 }): MiddlewareHandler<AppEnv> {
   const usual = headers(HSTS, []);
   const withPictures = headers(HSTS, [TCGPLAYER_IMAGE_ORIGIN]);
-  const showsPictures = async () => {
-    try {
-      return (await getThumbnails(db)).tcgplayer;
-    } catch (error) {
-      // The page still loads, without the pictures.
-      logger.warn(errorForLog(error), "could not read the thumbnail setting");
-      return false;
-    }
-  };
   return async (c, next) => {
     const pictures =
       !!STATIC_DIR &&
       mayBePage(c.req.method, c.req.path) &&
-      (await showsPictures());
+      (await thumbnails.get()).tcgplayer;
     return (pictures ? withPictures : usual)(c, next);
   };
 }

@@ -173,7 +173,7 @@ Each person's browser loads the pictures straight from `https://tcgplayer-cdn.tc
 
 A result without a TCGplayer link, or whose picture does not load, shows its PokeWallet image after a click, as with the setting off.
 
-The pages allow that one host only while the setting is on. To do this, nginx asks the API about the setting each time it sends the page, and serves the page without the host if the API does not answer. Pages that are already open follow a change after a reload.
+The pages allow that one host only while the setting is on. To do this, nginx asks the API about the setting each time it sends the page, and serves the page without the host if the API does not answer. Pages that are already open follow a change after a reload. The API reads the setting at most every 10 seconds, and answers off if the database takes more than a second. If you run several API processes, the others follow a change within 10 seconds.
 
 ### Market colors
 
