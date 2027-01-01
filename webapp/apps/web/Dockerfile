@@ -18,7 +18,7 @@ COPY . .
 RUN pnpm install --offline --frozen-lockfile --filter "@hobbystall/web..." \
  && pnpm --filter "@hobbystall/web..." run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0 AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS runtime
 # The image's entrypoint envsubsts /etc/nginx/templates/*.template into conf.d (defined variables only).
 ENV API_UPSTREAM=http://api:3000 HSTS="" EDGE_SECRET=""
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
