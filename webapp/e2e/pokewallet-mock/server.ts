@@ -1,6 +1,7 @@
 // PokeWallet API stand-in for e2e runs: GET /search, /sets, /sets/:id, /cards/:id, /images/:id plus
 // X-RateLimit-Remaining-* headers. GET /__calls returns per-path call counts; POST /__reset clears them.
-// Special inputs: search q "__429" answers 429, set id "0" answers a set-code disambiguation.
+// Special inputs: search q "__429" answers 429, set id "0" answers a set-code disambiguation. Search q "testmon" finds
+// 250 generated cards, which is more than one page.
 import { readFileSync } from "node:fs";
 import {
   createServer,
@@ -34,6 +35,20 @@ const DAY_LIMIT = 1000;
 const fixtures: Fixtures = JSON.parse(
   readFileSync(new URL("./fixtures.json", import.meta.url), "utf8"),
 );
+const MANY_CARDS: RawCard[] = Array.from({ length: 250 }, (_, i) => {
+  const number = String(i + 1).padStart(3, "0");
+  return {
+    id: `pk-e2e-testmon-${number}`,
+    card_info: {
+      name: `Testmon ${number}`,
+      card_number: `${number}/250`,
+      set_name: "Paging Test",
+      set_code: "PAGE",
+      set_id: "90001",
+    },
+  };
+});
+const cards = [...fixtures.cards, ...MANY_CARDS];
 // 1×1 transparent PNG.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -101,7 +116,7 @@ function handleSearch(url: URL, res: ServerResponse): void {
     send(res, 429, { error: "Rate limit exceeded" });
     return;
   }
-  const hits = fixtures.cards.filter((card) => matches(card, query));
+  const hits = cards.filter((card) => matches(card, query));
   const { page, pageNo, limit, totalPages } = paged(hits, url, 100);
   send(res, 200, {
     query,
@@ -139,13 +154,13 @@ function handleSet(id: string, res: ServerResponse): void {
 }
 
 function handleCard(id: string, res: ServerResponse): void {
-  const card = fixtures.cards.find((c) => c.id === id);
+  const card = cards.find((c) => c.id === id);
   if (card) send(res, 200, card);
   else send(res, 404, { error: "Card not found" });
 }
 
 function handleImage(id: string, res: ServerResponse): void {
-  if (!fixtures.cards.some((c) => c.id === id)) {
+  if (!cards.some((c) => c.id === id)) {
     send(res, 404, { error: "Image not found" });
     return;
   }

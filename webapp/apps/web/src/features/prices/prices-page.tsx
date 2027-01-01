@@ -676,7 +676,8 @@ export default function PricesPage() {
         <StatusLine id="prices-status" tone={status?.tone}>
           {status?.message}
         </StatusLine>
-        <div className="overflow-hidden rounded-lg border bg-card">
+        {/* shrink-0: overflow-hidden lets a flex child shrink, which cuts off the rows and leaves the pane nothing to scroll. */}
+        <div className="shrink-0 overflow-hidden rounded-lg border bg-card">
           <PricesListBody
             mode={mode}
             loading={loading}
