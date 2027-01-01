@@ -169,7 +169,7 @@ docker compose --env-file ../private/production.env up -d --build
 
 An admin can turn on **Settings → Integrations → TCGplayer thumbnails**. It is off by default. While it is on, price checker results show product pictures without a click, and they use no PokeWallet requests.
 
-Each person's browser loads the pictures straight from `https://tcgplayer-cdn.tcgplayer.com`, so TCGplayer sees their IP address and browser. The pages send it no referrer. **TCGplayer's terms require written permission to use its material. The person who turns the setting on is responsible for having it.**
+Each person's browser loads the pictures straight from `https://tcgplayer-cdn.tcgplayer.com`, so TCGplayer sees their IP address, their browser and any TCGplayer cookies that the browser sends. The pages send it no referrer. **TCGplayer's terms require written permission to use its material. The person who turns the setting on is responsible for having it.**
 
 A result without a TCGplayer link, or whose picture does not load, shows its PokeWallet image after a click, as with the setting off.
 

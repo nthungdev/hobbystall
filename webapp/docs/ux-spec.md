@@ -439,7 +439,7 @@ Settings uses a left sub-nav (tabs on mobile). It lists only the pages that the 
 **Integrations → TCGplayer thumbnails** (admin)
 
 - One checkbox, "Show TCGplayer thumbnails in price checker results", off by default. Turning it on saves and reloads the page; turning it off saves and says "Thumbnails are off."
-- Help text: each person's browser contacts TCGplayer, so TCGplayer sees their IP address and browser; the pictures use no PokeWallet requests. TCGplayer's terms require written permission to use its material, and the person who turns it on is responsible for having it.
+- Help text: each person's browser contacts TCGplayer, so TCGplayer sees their IP address, browser and any TCGplayer cookies it sends; the pictures use no PokeWallet requests. TCGplayer's terms require written permission to use its material, and the person who turns it on is responsible for having it.
 
 **Import from sheet** (admin): a 5-step wizard (`Stepper`, steps listed with `aria-current="step"`):
 

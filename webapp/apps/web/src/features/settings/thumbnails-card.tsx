@@ -68,9 +68,9 @@ export function ThumbnailsCard() {
               >
                 <p>
                   Each person's browser then contacts TCGplayer to load the
-                  pictures, so TCGplayer sees their IP address and browser. The
-                  pictures use no PokeWallet requests. Turning this on reloads
-                  the page.
+                  pictures, so TCGplayer sees their IP address, their browser
+                  and any TCGplayer cookies that it sends. The pictures use no
+                  PokeWallet requests. Turning this on reloads the page.
                 </p>
                 <p>
                   TCGplayer's terms require written permission to use its
