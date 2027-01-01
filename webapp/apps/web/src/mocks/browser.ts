@@ -7,7 +7,7 @@ import {
 } from "@hobbystall/shared";
 import { setupWorker } from "msw/browser";
 import { createDb, type MockDb, mockId } from "./db";
-import { createHandlers } from "./handlers";
+import { createHandlers, MOCK_THUMBNAILS_KEY } from "./handlers";
 
 const at = "2026-11-01T10:00:00.000Z";
 
@@ -134,6 +134,8 @@ function seedLinkingDemo(db: MockDb): void {
 export async function startMockWorker(): Promise<void> {
   const db = createDb();
   seedLinkingDemo(db);
+  db.tcgplayerThumbnails =
+    window.sessionStorage.getItem(MOCK_THUMBNAILS_KEY) === "true";
   const worker = setupWorker(...createHandlers(db));
   await worker.start({ onUnhandledRequest: "bypass", quiet: true });
   console.info(

@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { useIsDesktop } from "@/hooks/use-media-query";
+import { useThumbnails } from "@/hooks/use-thumbnails";
 import { api, apiEnvelope, isApiError } from "@/lib/api-client";
 import { pokewalletErrorKind, pokewalletErrorMessage } from "@/lib/errors";
 import { useHotkeys } from "@/lib/hotkeys";
@@ -191,6 +192,7 @@ function PricesListBody({
   ) => void;
   onResetFilters: () => void;
 }) {
+  const tcgplayer = useThumbnails().data?.tcgplayer === true;
   if (mode === "idle") {
     return (
       <EmptyState
@@ -256,7 +258,8 @@ function PricesListBody({
           card={card}
           selected={card.id === selectedId}
           accordion={!desktop}
-          showImage={opened.has(card.id)}
+          opened={opened.has(card.id)}
+          tcgplayer={tcgplayer}
           tabIndex={card.id === focusTarget ? 0 : -1}
           detailId={"card-detail-" + card.id}
           onSelect={() => onSelect(card)}

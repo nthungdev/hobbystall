@@ -366,6 +366,8 @@ export interface MockDb {
   apiKey: { configured: boolean; source: "env" | "db" | null };
   /** The signed-in user's own limits; null follows the default. */
   marketLimits: Record<MarketLimitSide, MarketLimits | null>;
+  /** The TCGplayer thumbnails setting. */
+  tcgplayerThumbnails: boolean;
 }
 
 function readRole(): Role {
@@ -410,6 +412,7 @@ export function createDb(): MockDb {
     transactions: buildTransactions(products, counterparties),
     conversions: [conversionFixture],
     marketLimits: { buy: null, sell: null },
+    tcgplayerThumbnails: false,
     apiKey: { configured: true, source: "db" },
   };
 }
