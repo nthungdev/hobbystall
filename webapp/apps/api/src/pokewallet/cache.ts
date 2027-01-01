@@ -1,4 +1,4 @@
-import { eq, lt } from "drizzle-orm";
+import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { Executor } from "../db/client";
 import { pokewalletCache } from "../db/schema";
 import { sha256Hex } from "../lib/crypto";
@@ -32,6 +32,31 @@ export async function readCache(
     .select()
     .from(pokewalletCache)
     .where(eq(pokewalletCache.key, key));
+  return row;
+}
+
+/** Marks a cached search in the default language, the one GET /cards/:id answers in when no `lang` is sent. */
+export const DEFAULT_LANG_SEARCH = { defaultLang: true } as const;
+
+/** The newest unexpired default-language search that returned this card. */
+export async function readSearchWithCard(
+  db: Executor,
+  cardId: string,
+  now: Date,
+): Promise<CacheRow | undefined> {
+  const wanted = { ...DEFAULT_LANG_SEARCH, cards: [{ id: cardId }] };
+  const [row] = await db
+    .select()
+    .from(pokewalletCache)
+    .where(
+      and(
+        eq(pokewalletCache.kind, "search"),
+        gt(pokewalletCache.expiresAt, now),
+        sql`${pokewalletCache.body} @> ${JSON.stringify(wanted)}::jsonb`,
+      ),
+    )
+    .orderBy(desc(pokewalletCache.fetchedAt))
+    .limit(1);
   return row;
 }
 
