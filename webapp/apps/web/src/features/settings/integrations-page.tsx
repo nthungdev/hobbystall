@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, isApiError } from "@/lib/api-client";
 import { errorMessage } from "@/lib/errors";
 import { quotaStore } from "@/lib/quota-store";
+import { ThumbnailsCard } from "./thumbnails-card";
 
 type SettingsData = Awaited<ReturnType<typeof api<"settings.get">>>;
 
@@ -173,64 +174,67 @@ export default function IntegrationsPage() {
 
   const s = settings.data;
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>PokeWallet</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <PokewalletStatusSummary
-          settings={s}
-          error={settings.error}
-          isPending={settings.isPending}
-          onRetry={() => void settings.refetch()}
-        />
-        <p className="text-sm text-muted-foreground">
-          Free tier: 100 requests/hour, 1,000/day. Searches and card details are
-          cached for 15 minutes, sets and images for 6 hours.
-        </p>
-        {replacing ? (
-          <PokewalletKeyForm
-            apiKey={key}
-            isPending={save.isPending}
-            onChangeKey={setKey}
-            onSubmit={onSubmit}
-            onCancel={() => {
-              setReplacing(false);
-              setKey("");
-            }}
+    <div className="flex max-w-2xl flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>PokeWallet</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <PokewalletStatusSummary
+            settings={s}
+            error={settings.error}
+            isPending={settings.isPending}
+            onRetry={() => void settings.refetch()}
           />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                setReplacing(true);
-                setStatus(null);
+          <p className="text-sm text-muted-foreground">
+            Free tier: 100 requests/hour, 1,000/day. Searches and card details
+            are cached for 15 minutes, sets for 6 hours and images for 30 days.
+          </p>
+          {replacing ? (
+            <PokewalletKeyForm
+              apiKey={key}
+              isPending={save.isPending}
+              onChangeKey={setKey}
+              onSubmit={onSubmit}
+              onCancel={() => {
+                setReplacing(false);
+                setKey("");
               }}
-            >
-              {s?.pokewallet.configured ? "Replace key" : "Add key"}
-            </Button>
-            {s?.pokewallet.source === "db" ? (
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                className="text-destructive"
-                onClick={() => setConfirmRemove(true)}
+                onClick={() => {
+                  setReplacing(true);
+                  setStatus(null);
+                }}
               >
-                Remove saved key
+                {s?.pokewallet.configured ? "Replace key" : "Add key"}
               </Button>
-            ) : null}
-          </div>
-        )}
-        <StatusLine tone={status?.tone}>{status?.message}</StatusLine>
-      </CardContent>
-      <ConfirmDialog
-        open={confirmRemove}
-        onOpenChange={setConfirmRemove}
-        title="Remove the saved API key?"
-        description="Price lookups stop working until a new key is added."
-        confirmLabel="Remove"
-        destructive
-        onConfirm={() => remove.mutate()}
-      />
-    </Card>
+              {s?.pokewallet.source === "db" ? (
+                <Button
+                  variant="outline"
+                  className="text-destructive"
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  Remove saved key
+                </Button>
+              ) : null}
+            </div>
+          )}
+          <StatusLine tone={status?.tone}>{status?.message}</StatusLine>
+        </CardContent>
+        <ConfirmDialog
+          open={confirmRemove}
+          onOpenChange={setConfirmRemove}
+          title="Remove the saved API key?"
+          description="Price lookups stop working until a new key is added."
+          confirmLabel="Remove"
+          destructive
+          onConfirm={() => remove.mutate()}
+        />
+      </Card>
+      <ThumbnailsCard />
+    </div>
   );
 }

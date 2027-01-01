@@ -6,17 +6,19 @@ import {
   MISSING,
 } from "@hobbystall/shared";
 import { forwardRef, type KeyboardEvent, type ReactNode } from "react";
-import { CardImage } from "@/components/card-image";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { RowThumbnail } from "./row-thumbnail";
 
 interface ResultRowProps {
   card: Card;
   selected: boolean;
   /** Accordion on mobile (aria-expanded), selection on desktop (aria-pressed). */
   accordion: boolean;
-  /** Show the thumbnail only once the card was opened, so browsing doesn't spend image quota. */
-  showImage: boolean;
+  /** The card was opened. Only then is its PokeWallet image shown, so browsing doesn't spend image quota. */
+  opened: boolean;
+  /** Show the TCGplayer thumbnail without waiting for a click. */
+  tcgplayer: boolean;
   tabIndex: number;
   detailId: string;
   onSelect: () => void;
@@ -30,7 +32,8 @@ export const ResultRow = forwardRef<HTMLButtonElement, ResultRowProps>(
       card,
       selected,
       accordion,
-      showImage,
+      opened,
+      tcgplayer,
       tabIndex,
       detailId,
       onSelect,
@@ -60,20 +63,7 @@ export const ResultRow = forwardRef<HTMLButtonElement, ResultRowProps>(
             selected && "bg-accent hover:bg-accent",
           )}
         >
-          {showImage ? (
-            <CardImage
-              cardId={card.id}
-              alt=""
-              width={40}
-              compact
-              className="w-10"
-            />
-          ) : (
-            <div
-              aria-hidden
-              className="aspect-card w-10 shrink-0 rounded-sm bg-muted"
-            />
-          )}
+          <RowThumbnail card={card} opened={opened} tcgplayer={tcgplayer} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate font-medium">

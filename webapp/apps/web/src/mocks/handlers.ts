@@ -589,6 +589,8 @@ function negativeWarning(db: MockDb, t: Transaction) {
   };
 }
 
+export const MOCK_THUMBNAILS_KEY = "hobbystall.mock.thumbnails";
+
 export function createHandlers(db: MockDb = createDb()): HttpHandler[] {
   const r = (key: JsonRouteKey | "exports.csv" | "pokewallet.image") =>
     url(apiRoutes[key].path);
@@ -1347,6 +1349,20 @@ export function createHandlers(db: MockDb = createDb()): HttpHandler[] {
     http.delete(r("settings.deletePokewalletKey"), () => {
       db.apiKey = { configured: false, source: null };
       return ok({ pokewallet: db.apiKey, quota: null });
+    }),
+
+    http.get(r("thumbnails.get"), () =>
+      ok({ tcgplayer: db.tcgplayerThumbnails }),
+    ),
+    http.put(r("settings.putThumbnails"), async ({ request }) => {
+      const body = (await request.json()) as { tcgplayer?: boolean };
+      db.tcgplayerThumbnails = body.tcgplayer === true;
+      // Turning it on reloads the page, and mock data starts over with each load.
+      window.sessionStorage.setItem(
+        MOCK_THUMBNAILS_KEY,
+        String(db.tcgplayerThumbnails),
+      );
+      return ok({ tcgplayer: db.tcgplayerThumbnails });
     }),
 
     http.get(r("marketLimits.get"), () => ok(marketLimits())),

@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { APIRequestContext } from "@playwright/test";
+import {
+  type APIRequestContext,
+  request as playwrightRequest,
+} from "@playwright/test";
 import stagingProxy from "../../../cloudflare/staging-proxy.js";
 import { compose, docker, expect, mintSession, sql, test } from "./fixtures";
 
@@ -182,6 +185,69 @@ test.describe("the HTTPS rule", () => {
       expect((await fetch(new URL("/api/healthz", origin))).status).toBe(200);
     });
   });
+});
+
+const SECURITY_HEADERS = [
+  "content-security-policy",
+  "x-content-type-options",
+  "referrer-policy",
+  "x-frame-options",
+  "strict-transport-security",
+];
+
+test("the page carries each security header once, the same as other files", async ({
+  api,
+}) => {
+  const HSTS = "max-age=15552000";
+  await withWebContainer({ HSTS }, async (origin) => {
+    /** Every value sent for each security header, so that a header sent twice shows. */
+    const headersOf = async (path: string) => {
+      const request = await playwrightRequest.newContext();
+      const response = await request.get(new URL(path, origin).href);
+      const sent = response.headersArray();
+      await request.dispose();
+      return Object.fromEntries(
+        SECURITY_HEADERS.map((name) => [
+          name,
+          sent.filter((h) => h.name.toLowerCase() === name).map((h) => h.value),
+        ]),
+      );
+    };
+    // A file that `location /` serves, with the headers that the page's own location repeats.
+    const file = await headersOf("/third-party-notices.txt");
+    for (const name of SECURITY_HEADERS)
+      expect(file[name], name).toHaveLength(1);
+    const pages = ["/", "/prices", "/index.html", "/settings/integrations"];
+    for (const path of pages) expect(await headersOf(path), path).toEqual(file);
+
+    await api.send("PUT", "/settings/thumbnails", { tcgplayer: true });
+    try {
+      const policy = file["content-security-policy"]![0]!.replace(
+        "img-src 'self' data:",
+        "img-src 'self' data: https://tcgplayer-cdn.tcgplayer.com",
+      );
+      for (const path of pages)
+        expect(await headersOf(path), path).toEqual({
+          ...file,
+          "content-security-policy": [policy],
+        });
+    } finally {
+      await api.send("PUT", "/settings/thumbnails", { tcgplayer: false });
+    }
+  });
+});
+
+test("the page is served with its usual policy when the API does not answer", async () => {
+  await withWebContainer(
+    { API_UPSTREAM: "http://127.0.0.1:9" },
+    async (origin) => {
+      const page = await fetch(new URL("/prices", origin));
+      expect(page.status).toBe(200);
+      expect(page.headers.get("content-security-policy")).toContain(
+        "img-src 'self' data:;",
+      );
+    },
+  );
 });
 
 test.describe("caching of /assets/", () => {

@@ -8,6 +8,7 @@ import type { Logger } from "./logger";
 import type { PokewalletClient } from "./pokewallet/client";
 import type { ServiceCtx } from "./services/context";
 import type { GoogleKeySet } from "./services/google-oidc";
+import type { ThumbnailSetting } from "./services/thumbnails";
 
 /** Mutable startup state read by /api/readyz. */
 export interface Readiness {
@@ -26,6 +27,7 @@ export interface AppDeps {
   googleKeySet?: GoogleKeySet;
   now?: () => Date;
   limiters?: RateLimiters;
+  thumbnails?: ThumbnailSetting;
 }
 
 /** Resolved dependencies, available to handlers as `c.var.app`. */
@@ -36,6 +38,7 @@ export interface AppServices {
   readiness: Readiness;
   pokewallet: PokewalletClient;
   limiters: RateLimiters;
+  thumbnails: ThumbnailSetting;
   now: () => Date;
   oauthFetch: typeof fetch;
   googleKeySet?: GoogleKeySet;

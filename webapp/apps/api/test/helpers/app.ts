@@ -17,6 +17,7 @@ import {
 import { createLogger } from "../../src/logger";
 import { createSession } from "../../src/services/auth";
 import type { GoogleKeySet } from "../../src/services/google-oidc";
+import { ThumbnailSetting } from "../../src/services/thumbnails";
 import { toSessionUser } from "../../src/services/users";
 import { createTestDb, type TestDb } from "./db";
 import { MOCK_BASE_URL, PokewalletMock } from "./pokewallet-mock";
@@ -51,7 +52,7 @@ export interface TestApp {
     path: string,
     options?: RequestOptions,
   ): Promise<Response>;
-  /** Truncates every table and clears the mock and the rate limiter. */
+  /** Truncates every table and clears the mock, the rate limiter and what the app remembers of the settings. */
   reset(): Promise<void>;
   close(): Promise<void>;
 }
@@ -87,6 +88,11 @@ export async function createTestApp(
   const env = testEnv(testDb.url, options.env);
   const pokewallet = new PokewalletMock();
   const limiters = createRateLimiters();
+  const thumbnails = new ThumbnailSetting({
+    db: testDb.db,
+    logger: createLogger("silent"),
+    now: options.now,
+  });
   const app = createApp({
     env,
     db: testDb.db,
@@ -95,6 +101,7 @@ export async function createTestApp(
     oauthFetch: options.oauthFetch,
     googleKeySet: options.googleKeySet,
     limiters,
+    thumbnails,
     now: options.now,
   });
 
@@ -157,6 +164,7 @@ export async function createTestApp(
     request,
     reset: async () => {
       await testDb.truncate();
+      thumbnails.clear();
       pokewallet.reset();
       for (const l of allLimiters(limiters)) l.reset();
     },

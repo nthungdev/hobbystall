@@ -1,16 +1,15 @@
+import { API_BASE_PATH, TCGPLAYER_IMAGE_ORIGIN } from "@hobbystall/shared";
 import type { MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "../context";
 import type { Env } from "../env";
+import type { ThumbnailSetting } from "../services/thumbnails";
 
-/** Same headers as the nginx front, so a single-service deploy (STATIC_DIR) is equally locked down. */
-export function securityHeaders({
-  HSTS,
-}: Pick<Env, "HSTS">): MiddlewareHandler<AppEnv> {
+function headers(HSTS: string | undefined, pictureHosts: string[]) {
   return secureHeaders({
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
-      imgSrc: ["'self'", "data:"],
+      imgSrc: ["'self'", "data:", ...pictureHosts],
       connectSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       frameAncestors: ["'none'"],
@@ -23,6 +22,38 @@ export function securityHeaders({
     // Hono sends a rule for all subdomains unless this is set.
     strictTransportSecurity: HSTS ?? false,
   });
+}
+
+/** True for a request that the SPA hosting of a single-service deploy may answer with the page. */
+function mayBePage(method: string, path: string): boolean {
+  return (
+    (method === "GET" || method === "HEAD") &&
+    path !== API_BASE_PATH &&
+    !path.startsWith(API_BASE_PATH + "/") &&
+    !path.startsWith("/assets/")
+  );
+}
+
+/**
+ * Same headers as the nginx front, so a single-service deploy (STATIC_DIR) is equally locked down. Its pages may also
+ * load pictures from TCGplayer while that setting is on.
+ */
+export function securityHeaders({
+  env: { HSTS, STATIC_DIR },
+  thumbnails,
+}: {
+  env: Pick<Env, "HSTS" | "STATIC_DIR">;
+  thumbnails: Pick<ThumbnailSetting, "get">;
+}): MiddlewareHandler<AppEnv> {
+  const usual = headers(HSTS, []);
+  const withPictures = headers(HSTS, [TCGPLAYER_IMAGE_ORIGIN]);
+  return async (c, next) => {
+    const pictures =
+      !!STATIC_DIR &&
+      mayBePage(c.req.method, c.req.path) &&
+      (await thumbnails.get()).tcgplayer;
+    return (pictures ? withPictures : usual)(c, next);
+  };
 }
 
 /** API responses carry user data, so shared caches must not keep them unless a route opts in. */

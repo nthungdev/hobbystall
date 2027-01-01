@@ -113,6 +113,7 @@ import {
   putPokewalletKeyRequestSchema,
   putPokewalletKeyResponseSchema,
   settingsResponseSchema,
+  thumbnailsSchema,
 } from "./settings";
 import {
   amendTransactionRequestSchema,
@@ -657,6 +658,22 @@ export const apiRoutes = {
     path: "/settings/pokewallet-key",
     access: "admin",
     ...json(deletePokewalletKeyResponseSchema),
+  },
+
+  "settings.putThumbnails": {
+    method: "PUT",
+    path: "/settings/thumbnails",
+    access: "admin",
+    body: thumbnailsSchema,
+    ...json(thumbnailsSchema),
+  },
+
+  /** Public, because the web server asks before it sends a page, to know which picture hosts the page may use. */
+  "thumbnails.get": {
+    method: "GET",
+    path: "/thumbnails",
+    access: "public",
+    ...json(thumbnailsSchema),
   },
 
   "marketLimits.get": {

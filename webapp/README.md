@@ -165,6 +165,16 @@ The env file can live outside this checkout, for example in a private repo. Set 
 docker compose --env-file ../private/production.env up -d --build
 ```
 
+### TCGplayer thumbnails
+
+An admin can turn on **Settings → Integrations → TCGplayer thumbnails**. It is off by default. While it is on, price checker results show product pictures without a click, and they use no PokeWallet requests.
+
+Each person's browser loads the pictures straight from `https://tcgplayer-cdn.tcgplayer.com`, so TCGplayer sees their IP address, their browser and any TCGplayer cookies that the browser sends. The pages send it no referrer. **TCGplayer's terms require written permission to use its material. The person who turns the setting on is responsible for having it.**
+
+A result without a TCGplayer link, or whose picture does not load, shows its PokeWallet image after a click, as with the setting off.
+
+The pages allow that one host only while the setting is on. To do this, nginx asks the API about the setting each time it sends the page, and serves the page without the host if the API does not answer. Pages that are already open follow a change after a reload. The API reads the setting at most every 10 seconds, and answers off if the database takes more than a second. If you run several API processes, the others follow a change within 10 seconds.
+
 ### Market colors
 
 The "% of market" column in Transactions is the price per item as a percent of the market price. Four limits split it into five colors:

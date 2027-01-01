@@ -46,6 +46,10 @@ const MANY_CARDS: RawCard[] = Array.from({ length: 250 }, (_, i) => {
       set_code: "PAGE",
       set_id: "90001",
     },
+    tcgplayer: {
+      url: `https://www.tcgplayer.com/product/${800_000 + i}`,
+      prices: [],
+    },
   };
 });
 const cards = [...fixtures.cards, ...MANY_CARDS];
