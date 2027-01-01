@@ -190,6 +190,8 @@ Dashboard profit for a period uses the current all-time `avg_buy_cost`, as the s
 | GET /exports/:kind.csv | V | kind is transactions, conversions or inventory; uses `cellText` escaping and the sheet header names |
 | GET /audit | A | paged, filterable |
 | GET /settings · PUT, DELETE /settings/pokewallet-key | A | `{pokewallet:{configured,source:'env'|'db'|null},quota}`; PUT `{apiKey}` clears the quota |
+| PUT /settings/thumbnails | A | `{tcgplayer}`; off by default, audited |
+| GET /thumbnails | public | `{tcgplayer}`, and `X-Tcgplayer-Pictures: on` while it is on. nginx asks before it sends the page |
 | GET /market-limits · PUT, DELETE /market-limits/:side | V | side is buy or sell; the signed-in user's own color limits. PUT `{limits:[n,n,n,n]}`, DELETE resets to the default; each answers `{buy,sell}`, both `{limits,defaults,custom}`. Not audited, because admins read the audit log |
 | GET /healthz · /readyz | public | `{ok}` · `{ok,db,migrations}`, 503 until ready |
 
@@ -235,6 +237,7 @@ Here `ctx = {userId, ip, requestId, importBatchId?}`.
   - `/assets/` is cached for 1 year (immutable); a missing file gets `no-store`
   - SPA fallback with `no-cache`
   - CSP `default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`, plus nosniff and `Referrer-Policy`
+  - While the TCGplayer thumbnails setting is on, `img-src` of `index.html` also allows `https://tcgplayer-cdn.tcgplayer.com`. An `auth_request` to `GET /api/thumbnails` tells nginx; the host is written in the template, and without an answer it is left out. A single-service API (`STATIC_DIR`) reads the setting itself
 - **`docker-compose.yml`**:
   - `db` (postgres:16-alpine, pgdata volume, `pg_isready` healthcheck, not published except under the `dev` profile)
   - `api` (`env_file: ${ENV_FILE:-.env}`, depends on db healthy)

@@ -151,6 +151,7 @@ Ports every search, filter, set browse, card detail and error behaviour of the s
 **Result row** (`min-h-14`; the thumbnail is 40×56 and its slot is reserved)
 
 - Shows name, number, set and rarity, a "Sealed" badge when sealed, and a muted "Market" label with `$X` right-aligned. Without a TCGplayer market price, only `—` shows.
+- The thumbnail slot is blank until the card is opened, then shows its PokeWallet image. With the TCGplayer thumbnails setting on, a row with a TCGplayer link instead loads the product picture from TCGplayer as it comes near the screen, with a pulsing placeholder and no referrer. If that fails, the row behaves as with the setting off.
 - Headline price is the first variant priced in `VARIANT_PRIORITY` order (Normal, Holofoil, Reverse Holofoil, 1st Edition, …).
 - Rows are buttons (`aria-expanded` on mobile, `aria-pressed`/selected on desktop). Enter or Space opens one. ↑/↓ move between rows while the list has focus (roving tabindex).
 
@@ -434,6 +435,11 @@ Settings uses a left sub-nav (tabs on mobile). It lists only the pages that the 
 - **Replace key** opens a password input (write-only, never prefilled; there's no endpoint that returns the key). It has **Save** and **Test**.
 - Messages: "API key saved." / "No key entered. The API key was not changed." / "PokeWallet rejected the API key." Saving a new key clears the stored quota.
 - Help text: "Free tier: 100 requests/hour, 1,000/day. Searches and card details are cached for 15 minutes, sets for 6 hours and images for 30 days."
+
+**Integrations → TCGplayer thumbnails** (admin)
+
+- One checkbox, "Show TCGplayer thumbnails in price checker results", off by default. Turning it on saves and reloads the page; turning it off saves and says "Thumbnails are off."
+- Help text: each person's browser contacts TCGplayer, so TCGplayer sees their IP address and browser; the pictures use no PokeWallet requests. TCGplayer's terms require written permission to use its material, and the person who turns it on is responsible for having it.
 
 **Import from sheet** (admin): a 5-step wizard (`Stepper`, steps listed with `aria-current="step"`):
 
