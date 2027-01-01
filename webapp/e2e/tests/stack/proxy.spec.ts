@@ -184,6 +184,19 @@ test.describe("the HTTPS rule", () => {
   });
 });
 
+test("the page is served with its usual policy when the API does not answer", async () => {
+  await withWebContainer(
+    { API_UPSTREAM: "http://127.0.0.1:9" },
+    async (origin) => {
+      const page = await fetch(new URL("/prices", origin));
+      expect(page.status).toBe(200);
+      expect(page.headers.get("content-security-policy")).toContain(
+        "img-src 'self' data:;",
+      );
+    },
+  );
+});
+
 test.describe("caching of /assets/", () => {
   const cacheControl = async (request: APIRequestContext, path: string) => {
     const response = await request.get(path);
