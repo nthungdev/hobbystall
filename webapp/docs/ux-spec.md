@@ -14,7 +14,7 @@ Stack: React 18, Vite, TypeScript, Tailwind, Radix/shadcn, TanStack Query/Table,
 | Responsive | Mobile-first, 375px to 4K. The page never scrolls sideways. Grids scroll inside their own `overflow-x-auto` container with a sticky first column. Content width is capped at `max-w-screen-2xl`, except grids, which run full width. |
 | Money | USD only outside entry pay. Entry pay supports VND and USD per user, defaulting to VND; VND amounts are whole numbers and USD amounts can include cents. Format with `tabular-nums`, right-aligned. Negatives show with a minus sign and use the loss color, so the sign carries the meaning and color is never the only cue. Missing values show `—`. |
 | Quantities | Integers > 0. Amounts 0 to 1,000,000,000. Validate on the client and again on the server. |
-| PokeWallet quota | 100/hr, 1000/day. Searches run only on Enter or button press, never while typing. Results are cached (search and cards 15 min, sets and images 6 h). A cache hit does not change the quota display. |
+| PokeWallet quota | 100/hr, 1000/day. Searches run only on Enter or button press, never while typing. Results are cached (search and cards 15 min, sets 6 h, images 30 d). A cache hit does not change the quota display. |
 | Roles | `viewer`: read everything, use Price Checker, copy prices, export CSV, set their own market colors. `editor`: also create, edit, void and convert. `admin`: also the other Settings pages (users, API key, import, locations, audit log). Hide controls the role can't use rather than disabling them; for destructive actions, show a tooltip explaining why. |
 
 ## 1. Information architecture
@@ -433,7 +433,7 @@ Settings uses a left sub-nav (tabs on mobile). It lists only the pages that the 
 - Status row: "Configured" or "Not set", "Last checked <time>: valid / rejected", and the quota "N/hr · M/day left".
 - **Replace key** opens a password input (write-only, never prefilled; there's no endpoint that returns the key). It has **Save** and **Test**.
 - Messages: "API key saved." / "No key entered. The API key was not changed." / "PokeWallet rejected the API key." Saving a new key clears the stored quota.
-- Help text: "Free tier: 100 requests/hour, 1,000/day. Searches and card details are cached for 15 minutes, sets and images for 6 hours."
+- Help text: "Free tier: 100 requests/hour, 1,000/day. Searches and card details are cached for 15 minutes, sets for 6 hours and images for 30 days."
 
 **Import from sheet** (admin): a 5-step wizard (`Stepper`, steps listed with `aria-current="step"`):
 

@@ -186,7 +186,7 @@ export default function IntegrationsPage() {
         />
         <p className="text-sm text-muted-foreground">
           Free tier: 100 requests/hour, 1,000/day. Searches and card details are
-          cached for 15 minutes, sets and images for 6 hours.
+          cached for 15 minutes, sets for 6 hours and images for 30 days.
         </p>
         {replacing ? (
           <PokewalletKeyForm
