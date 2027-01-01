@@ -59,7 +59,7 @@ type MergeGroupFinalRequest =
       variant?: Variant;
     };
 
-/** Fetches the Final Product's PokeWallet card so the service reads its name, set and price. */
+/** Gets the Final Product's PokeWallet card so the service reads its name, set and price. */
 async function resolveMergeFinal(
   c: Context<AppEnv>,
   final: MergeGroupFinalRequest,
@@ -67,7 +67,7 @@ async function resolveMergeFinal(
   if (final.source === "manual") return final;
   return {
     source: "pokewallet",
-    card: (await c.get("app").pokewallet.card(final.cardId, "en")).data,
+    card: (await c.get("app").pokewallet.searchedCard(final.cardId)).data,
     variant: final.variant,
   };
 }

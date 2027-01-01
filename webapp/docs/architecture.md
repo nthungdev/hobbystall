@@ -197,6 +197,7 @@ Dashboard profit for a period uses the current all-time `avg_buy_cost`, as the s
 - Uses `fetch` with `X-API-Key` and `redirect:'manual'`, with an 8 s timeout.
 - `parseQuota` runs on every response.
 - Cache key and TTLs: `pw:v1:sha256(url)`. Search and cards 15 min, sets 6 h, images 30 d.
+- A product merge takes the chosen card from an unexpired default-language search that returned it with a price, so the preview needs no second call. That search becomes the card's cache row, with the search's age.
 - An in-process singleflight map stops duplicate in-flight requests.
 - On 429, 5xx or a network error, it serves a stale cache row if one exists (`meta.stale=true`).
 - If the stored `hour_remaining` is 0 and was recorded under an hour ago, it returns `POKEWALLET_QUOTA` without calling upstream.

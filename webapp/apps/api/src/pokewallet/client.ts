@@ -7,12 +7,14 @@ import {
   DAILY_QUOTA_MESSAGE,
   errorForStatus,
   HOURLY_QUOTA_MESSAGE,
+  hasMarketPrice,
   imageMimeType,
   imageUrl,
   isUserError,
   KEY_MISSING_MESSAGE,
   normalizeCardList,
   normalizeCardResponse,
+  normalizeLang,
   normalizeSets,
   type PwSet,
   parseQuota,
@@ -30,7 +32,14 @@ import { priceSnapshots } from "../db/schema";
 import { AppError } from "../lib/errors";
 import { Singleflight } from "../lib/singleflight";
 import type { Logger } from "../logger";
-import { type CacheKind, cacheKey, readCache, writeCache } from "./cache";
+import {
+  type CacheKind,
+  cacheKey,
+  DEFAULT_LANG_SEARCH,
+  readCache,
+  readSearchWithCard,
+  writeCache,
+} from "./cache";
 import { type KeyConfig, resolveApiKey } from "./key-store";
 import { exhaustedQuota, readQuota, storeQuota } from "./quota";
 
@@ -103,6 +112,7 @@ export class PokewalletClient {
       url,
       cardListSchema,
       (json) => normalizeCardList(json, page, SEARCH_LIMIT),
+      { cacheExtra: normalizeLang(lang) ? undefined : DEFAULT_LANG_SEARCH },
     );
   }
 
@@ -138,9 +148,37 @@ export class PokewalletClient {
       cardUrl(id, lang, this.baseUrl),
       cardSchema,
       normalizeCardResponse,
-      (card) => this.snapshotPrices(card),
-      background ? 1 : 0,
+      {
+        onFresh: (card) => this.snapshotPrices(card, this.now()),
+        reservedQuota: background ? 1 : 0,
+      },
     );
+  }
+
+  /**
+   * A card in the default language, taken from a search that returned it with a price when no unexpired card is cached.
+   * That search then counts as the card's cache entry, with the search's own age, so it also covers an upstream failure.
+   */
+  async searchedCard(id: string): Promise<PwResult<Card>> {
+    const key = cacheKey(cardUrl(id, "", this.baseUrl));
+    const now = this.now();
+    const cached = await readCache(this.db, key);
+    if (!cached || cached.expiresAt.getTime() <= now.getTime()) {
+      const search = await readSearchWithCard(this.db, id, now);
+      const card = cardListSchema
+        .safeParse(search?.body)
+        .data?.cards.find((found) => found.id === id);
+      if (search && card && hasMarketPrice(card)) {
+        await writeCache(
+          this.db,
+          { key, kind: "card", body: card },
+          search.fetchedAt,
+        );
+        await this.snapshotPrices(card, search.fetchedAt);
+        return { data: card, stale: false };
+      }
+    }
+    return this.card(id, "");
   }
 
   async image(id: string): Promise<PwImage> {
@@ -222,8 +260,12 @@ export class PokewalletClient {
     url: string,
     schema: z.ZodType<T>,
     normalize: (json: unknown) => T,
-    onFresh?: (data: T) => Promise<void>,
-    reservedQuota = 0,
+    options: {
+      onFresh?: (data: T) => Promise<void>;
+      reservedQuota?: number;
+      /** Stored beside the data; the schema drops it on the way out. */
+      cacheExtra?: Record<string, unknown>;
+    } = {},
   ): Promise<PwResult<T>> {
     const key = cacheKey(url);
     const cached = await readCache(this.db, key);
@@ -237,7 +279,7 @@ export class PokewalletClient {
       return { data: staleData, stale: false };
 
     return flights.run(key, async () => {
-      const upstream = await this.request(url, reservedQuota);
+      const upstream = await this.request(url, options.reservedQuota);
       if (!upstream.ok) {
         if (upstream.retryable && staleData !== null)
           return { data: staleData, stale: true };
@@ -248,7 +290,9 @@ export class PokewalletClient {
         kind,
         normalize,
       );
-      await writeCache(this.db, { key, kind, body: data }, this.now());
+      const { cacheExtra, onFresh } = options;
+      const body = cacheExtra ? { ...data, ...cacheExtra } : data;
+      await writeCache(this.db, { key, kind, body }, this.now());
       if (onFresh) await onFresh(data);
       return { data, stale: false };
     });
@@ -361,10 +405,9 @@ export class PokewalletClient {
     return this.upstreamErrorResult(url, response.status, message);
   }
 
-  private async snapshotPrices(card: Card): Promise<void> {
+  private async snapshotPrices(card: Card, fetchedAt: Date): Promise<void> {
     const prices = card.tcgplayer?.prices ?? [];
     if (!prices.length) return;
-    const fetchedAt = this.now();
     await this.db.insert(priceSnapshots).values(
       prices.map((price) => ({
         pokewalletCardId: card.id,
