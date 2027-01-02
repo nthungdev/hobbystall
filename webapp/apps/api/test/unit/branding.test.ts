@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -121,6 +127,27 @@ describe("branding asset serving in standalone mode", () => {
     expect(favicon.status).toBe(200);
     expect(await favicon.text()).toBe("default:favicon.png");
     expect(favicon.headers.get("strict-transport-security")).toBe(hsts);
+  });
+
+  it("falls back to default-branding when an override file is unreadable", async () => {
+    if (process.getuid?.() === 0) return;
+    const staticDir = makeTempDir("hs-static-");
+    const brandingDir = makeTempDir("hs-branding-");
+    seedDefaults(staticDir);
+    const unreadable = path.join(brandingDir, "logo.png");
+    writeFileSync(unreadable, "custom:unreadable");
+    chmodSync(unreadable, 0o000);
+
+    try {
+      const { app } = makeApp({ staticDir, brandingDir });
+      const res = await app.request("/branding/logo.png");
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("default:logo.png");
+      expect(res.headers.get("content-type")).toContain("image/png");
+      expect(res.headers.get("content-security-policy")).toBe(BRANDING_CSP);
+    } finally {
+      chmodSync(unreadable, 0o644);
+    }
   });
 
   it.each([

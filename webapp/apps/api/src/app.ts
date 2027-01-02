@@ -12,6 +12,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { AppDeps, AppEnv, AppServices } from "./context";
 import { AppError } from "./lib/errors";
 import { createRateLimiters } from "./lib/rate-limit";
+import type { Logger } from "./logger";
 import { csrf } from "./middleware/csrf";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestContext } from "./middleware/request-context";
@@ -84,8 +85,11 @@ function jsonBodyLimit(): MiddlewareHandler<AppEnv> {
       : limit(c, next);
 }
 
+const FALLBACK_FS_CODES = new Set(["ENOENT", "ENOTDIR", "EACCES", "EPERM"]);
+
 async function readFirstBrandingFile(
   candidates: readonly string[],
+  logger: Logger,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   for (const candidate of candidates) {
     try {
@@ -93,8 +97,14 @@ async function readFirstBrandingFile(
       if (!info.isFile()) continue;
       return new Uint8Array(await readFile(candidate));
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (!FALLBACK_FS_CODES.has(code)) throw error;
+      if (code === "EACCES" || code === "EPERM") {
+        logger.warn(
+          { err: error, path: candidate },
+          "branding file unreadable",
+        );
+      }
     }
   }
   return null;
@@ -104,7 +114,8 @@ async function readFirstBrandingFile(
 function mountStatic(
   app: Hono<AppEnv>,
   root: string,
-  brandingDir?: string,
+  brandingDir: string | undefined,
+  logger: Logger,
 ): void {
   const brandingNotFound = (c: Parameters<MiddlewareHandler<AppEnv>>[0]) =>
     c.text("Not found", 404, {
@@ -119,7 +130,7 @@ function mountStatic(
       ...(brandingDir ? [path.resolve(brandingDir, file)] : []),
       path.resolve(root, "default-branding", file),
     ];
-    const body = await readFirstBrandingFile(candidates);
+    const body = await readFirstBrandingFile(candidates, logger);
     if (!body) return brandingNotFound(c);
     c.header("Content-Type", BRANDING_FILES[file]);
     c.header("Cache-Control", "no-cache");
@@ -179,6 +190,11 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.route(API_BASE_PATH, api);
 
   if (services.env.STATIC_DIR)
-    mountStatic(app, services.env.STATIC_DIR, services.env.BRANDING_DIR);
+    mountStatic(
+      app,
+      services.env.STATIC_DIR,
+      services.env.BRANDING_DIR,
+      services.logger,
+    );
   return app;
 }
