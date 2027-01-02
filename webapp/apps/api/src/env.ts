@@ -104,6 +104,7 @@ const baseSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
   STATIC_DIR: optionalString,
+  BRANDING_DIR: optionalString,
   MIGRATIONS_DIR: optionalString,
   COOKIE_SECURE: z.enum(["true", "false", "1", "0"]).optional(),
   /** The Strict-Transport-Security header of every answer. nginx reads the same setting for the web pages. */

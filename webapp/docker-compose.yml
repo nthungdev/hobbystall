@@ -64,6 +64,8 @@ services:
       API_UPSTREAM: ${API_UPSTREAM:-http://api:3000}
       EDGE_SECRET: ${EDGE_SECRET:-}
       HSTS: ${HSTS:-}
+    volumes:
+      - ${BRANDING_DIR:-./apps/web/empty-branding}:/srv/branding:ro
     ports:
       - "${WEB_PORT:-8080}:8080"
     depends_on:

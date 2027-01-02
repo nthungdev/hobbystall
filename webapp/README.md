@@ -150,7 +150,8 @@ These settings are in `.env.example`. The other settings are described there too
 
 | Setting                | Default   | What it changes                                                                                      |
 | ---------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| `APP_NAME`             | `HobbyStall` | The name shown in the app and used in export file names. Its first letter is the logo. A change needs `--build`. |
+| `APP_NAME`             | `HobbyStall` | The name shown in the app, default web manifest and export file names. A change needs `--build`. Default PNGs still show `H` without `BRANDING_DIR`. |
+| `BRANDING_DIR`         | Empty     | Optional directory mounted read-only for custom icons and manifest. See [Custom site icon and branding](#custom-site-icon-and-branding). |
 | `SOURCE_URL`           | This repo | The "Source code" link at the bottom of every page. A change needs `--build`.                        |
 | `MARKET_PERCENT_BUY_LIMITS`, `MARKET_PERCENT_SELL_LIMITS` | `20,40,60,80` | The [market colors](#market-colors) of users who did not set their own. |
 | `COMPOSE_PROJECT_NAME` | Required, `hobbystall` in the example file | Names the containers, the network and the database volume. Docker Compose stops without it. |
@@ -164,6 +165,27 @@ The env file can live outside this checkout, for example in a private repo. Set 
 ```sh
 docker compose --env-file ../private/production.env up -d --build
 ```
+
+### Custom site icon and branding
+
+Set `BRANDING_DIR` in your env file to override the site icons, sidebar/login logo, or web manifest without rebuilding the Docker image. Place the directory outside the public checkout (for example `../private/branding/`). Docker Compose mounts it read-only at `/srv/branding`, and the API reads it directly when `STATIC_DIR` is set.
+
+Only these six filenames are served under `/branding/`:
+
+| File                   | Size and notes                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `favicon.png`          | 32×32 PNG for browser tabs.                                                        |
+| `apple-touch-icon.png` | 180×180 PNG with an **opaque background** (iOS draws transparent pixels as black). |
+| `icon-192.png`         | 192×192 PNG for Android and PWA install prompts.                                   |
+| `icon-512.png`         | 512×512 PNG for PWA splash screens.                                                |
+| `logo.png`             | 128×128 or 192×192 square PNG shown in the sidebar (`32px`) and login card (`40px`). |
+| `site.webmanifest`     | Optional override. Without it, a default manifest is generated from `APP_NAME`.    |
+
+- SVG files are rejected by design, and any other filename returns `404`.
+- Missing files fall back to the built-in HobbyStall `H` PNGs and generated `site.webmanifest`. If you change `APP_NAME` without setting `BRANDING_DIR`, the default PNG icons still display `H`.
+- Icons are public on the login page. Strip EXIF and other metadata from PNGs before deploying.
+- Set file mode `0644` and directory mode `0755` so the unprivileged nginx container (UID `101`) can read them.
+- Responses send `Cache-Control: no-cache`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: default-src 'none'; sandbox`. Run `docker compose up -d web` after changing `BRANDING_DIR`, then hard-refresh if the browser cached the old favicon.
 
 ### TCGplayer thumbnails
 

@@ -3,7 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Credits } from "@/components/credits";
 import { Spinner } from "@/components/states";
-import { APP_INITIAL, APP_NAME } from "@/lib/app-name";
+import { APP_NAME } from "@/lib/app-name";
 
 function safeNext(next: string | null): string {
   if (!next) return "/";
@@ -54,12 +54,11 @@ export default function LoginPage() {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-subtle px-4 py-10">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-e2">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span
-            aria-hidden
-            className="flex size-10 items-center justify-center rounded-lg bg-primary text-md font-bold text-primary-foreground"
-          >
-            {APP_INITIAL}
-          </span>
+          <img
+            src="/branding/logo.png"
+            alt=""
+            className="size-10 rounded-lg object-cover"
+          />
           <h1 className="text-xl font-semibold">Sign in to {APP_NAME}</h1>
         </div>
         {expired ? (

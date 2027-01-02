@@ -27,13 +27,35 @@ const ENTITIES: Record<string, string> = {
 const escapeMarkup = (text: string): string =>
   text.replace(/[&<>"']/g, (char) => ENTITIES[char]!);
 
-/** Puts the app name in the title of index.html and its first letter in the icon. */
+/** Puts the app name in the title of index.html. */
 export function brandHtml(html: string, name: string): string {
-  const letter = encodeURIComponent(escapeMarkup(appInitial(name)));
-  return html
-    .replace(
-      `<title>${DEFAULT_APP_NAME}</title>`,
-      () => `<title>${escapeMarkup(name)}</title>`,
-    )
-    .replace("%3EH%3C/text%3E", () => `%3E${letter}%3C/text%3E`);
+  return html.replace(
+    `<title>${DEFAULT_APP_NAME}</title>`,
+    () => `<title>${escapeMarkup(name)}</title>`,
+  );
+}
+
+/** Builds the default PWA web manifest emitted under default-branding/site.webmanifest. */
+export function buildWebManifest(name: string): string {
+  return `${JSON.stringify(
+    {
+      name,
+      short_name: name,
+      display: "standalone",
+      icons: [
+        {
+          src: "/branding/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          src: "/branding/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
 }

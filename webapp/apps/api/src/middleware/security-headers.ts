@@ -1,4 +1,8 @@
-import { API_BASE_PATH, TCGPLAYER_IMAGE_ORIGIN } from "@hobbystall/shared";
+import {
+  API_BASE_PATH,
+  BRANDING_CSP,
+  TCGPLAYER_IMAGE_ORIGIN,
+} from "@hobbystall/shared";
 import type { MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "../context";
@@ -30,7 +34,8 @@ function mayBePage(method: string, path: string): boolean {
     (method === "GET" || method === "HEAD") &&
     path !== API_BASE_PATH &&
     !path.startsWith(API_BASE_PATH + "/") &&
-    !path.startsWith("/assets/")
+    !path.startsWith("/assets/") &&
+    !path.startsWith("/branding/")
   );
 }
 
@@ -47,7 +52,18 @@ export function securityHeaders({
 }): MiddlewareHandler<AppEnv> {
   const usual = headers(HSTS, []);
   const withPictures = headers(HSTS, [TCGPLAYER_IMAGE_ORIGIN]);
+  const branding = secureHeaders({
+    referrerPolicy: "strict-origin-when-cross-origin",
+    xFrameOptions: "DENY",
+    crossOriginEmbedderPolicy: false,
+    strictTransportSecurity: HSTS ?? false,
+  });
   return async (c, next) => {
+    if (STATIC_DIR && c.req.path.startsWith("/branding/")) {
+      await branding(c, next);
+      c.res.headers.set("Content-Security-Policy", BRANDING_CSP);
+      return;
+    }
     const pictures =
       !!STATIC_DIR &&
       mayBePage(c.req.method, c.req.path) &&

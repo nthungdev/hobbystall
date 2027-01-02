@@ -65,6 +65,12 @@ describe("pictures from TCGplayer on a single-service deploy", () => {
     },
   );
 
+  it("are not asked about for /branding/favicon.png and keep the sandbox policy", async () => {
+    const answer = await policyFor("/branding/favicon.png", true);
+    expect(answer.policy).toBe("default-src 'none'; sandbox");
+    expect(answer.reads).toBe(0);
+  });
+
   it("do not hold up a page while the database does not answer", async () => {
     const stalled = {
       select: () => ({ from: () => ({ where: () => new Promise(() => {}) }) }),

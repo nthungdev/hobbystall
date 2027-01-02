@@ -4,7 +4,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { APP_INITIAL, APP_NAME } from "@/lib/app-name";
+import { APP_NAME } from "@/lib/app-name";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS, type NavItem, SETTINGS_ITEM } from "./nav-items";
 
@@ -62,12 +62,11 @@ export function SidebarNav({
           rail && "justify-center px-0",
         )}
       >
-        <span
-          aria-hidden
-          className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground"
-        >
-          {APP_INITIAL}
-        </span>
+        <img
+          src="/branding/logo.png"
+          alt=""
+          className="size-8 shrink-0 rounded-lg object-cover"
+        />
         {rail ? (
           <span className="sr-only">{APP_NAME}</span>
         ) : (
