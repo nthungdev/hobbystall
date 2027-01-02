@@ -1,4 +1,11 @@
-import { API_BASE_PATH } from "@hobbystall/shared";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import {
+  API_BASE_PATH,
+  BRANDING_CSP,
+  BRANDING_FILES,
+  isBrandingFile,
+} from "@hobbystall/shared";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -77,8 +84,50 @@ function jsonBodyLimit(): MiddlewareHandler<AppEnv> {
       : limit(c, next);
 }
 
-/** SPA hosting for single-service deploys: hashed assets cached for a year, everything else falls back to index.html. */
-function mountStatic(app: Hono<AppEnv>, root: string): void {
+async function readFirstBrandingFile(
+  candidates: readonly string[],
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  for (const candidate of candidates) {
+    try {
+      const info = await stat(candidate);
+      if (!info.isFile()) continue;
+      return new Uint8Array(await readFile(candidate));
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
+    }
+  }
+  return null;
+}
+
+/** SPA hosting for single-service deploys: allowlisted branding, hashed assets cached for a year, fallback to index.html. */
+function mountStatic(
+  app: Hono<AppEnv>,
+  root: string,
+  brandingDir?: string,
+): void {
+  const brandingNotFound = (c: Parameters<MiddlewareHandler<AppEnv>>[0]) =>
+    c.text("Not found", 404, {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": BRANDING_CSP,
+    });
+  app.get("/branding/:file", async (c) => {
+    const file = c.req.param("file");
+    if (!isBrandingFile(file)) return brandingNotFound(c);
+    const candidates = [
+      ...(brandingDir ? [path.resolve(brandingDir, file)] : []),
+      path.resolve(root, "default-branding", file),
+    ];
+    const body = await readFirstBrandingFile(candidates);
+    if (!body) return brandingNotFound(c);
+    c.header("Content-Type", BRANDING_FILES[file]);
+    c.header("Cache-Control", "no-cache");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Content-Security-Policy", BRANDING_CSP);
+    return c.body(body, 200);
+  });
+  app.all("/branding/*", brandingNotFound);
   app.use(
     "/assets/*",
     serveStatic({
@@ -129,6 +178,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   api.route("/thumbnails", thumbnailsRoutes);
   app.route(API_BASE_PATH, api);
 
-  if (services.env.STATIC_DIR) mountStatic(app, services.env.STATIC_DIR);
+  if (services.env.STATIC_DIR)
+    mountStatic(app, services.env.STATIC_DIR, services.env.BRANDING_DIR);
   return app;
 }
