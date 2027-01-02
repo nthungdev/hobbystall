@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -48,6 +49,38 @@ function isReadMethod(method: string | undefined): boolean {
   return method === "GET" || method === "HEAD";
 }
 
+function sendBrandingNotFound(res: ServerResponse): void {
+  res.statusCode = 404;
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", BRANDING_CSP);
+  res.end("Not found");
+}
+
+function createBrandingMiddleware(
+  brandingDir: string | undefined,
+  defaultManifest: string,
+): (req: IncomingMessage, res: ServerResponse) => void {
+  return (req, res) => {
+    const name = requestFileName(req.url);
+    if (!(isReadMethod(req.method) && isBrandingFile(name))) {
+      sendBrandingNotFound(res);
+      return;
+    }
+    const body = readBrandingAsset(name, brandingDir, defaultManifest);
+    if (!body) {
+      sendBrandingNotFound(res);
+      return;
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", BRANDING_FILES[name]);
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", BRANDING_CSP);
+    res.end(req.method === "HEAD" ? undefined : body);
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, envDir, [
     "VITE_",
@@ -75,6 +108,10 @@ export default defineConfig(({ mode }) => {
     ? path.resolve(envDir, rawBrandingDir)
     : undefined;
   const defaultManifest = buildWebManifest(appName);
+  const brandingMiddleware = createBrandingMiddleware(
+    brandingDir,
+    defaultManifest,
+  );
 
   return {
     plugins: [
@@ -86,25 +123,10 @@ export default defineConfig(({ mode }) => {
       {
         name: "default-branding",
         configureServer(server) {
-          server.middlewares.use("/branding", (req, res, next) => {
-            const name = requestFileName(req.url);
-            if (!(isReadMethod(req.method) && isBrandingFile(name))) {
-              res.statusCode = 404;
-              res.setHeader("Cache-Control", "no-store");
-              res.setHeader("X-Content-Type-Options", "nosniff");
-              res.setHeader("Content-Security-Policy", BRANDING_CSP);
-              res.end("Not found");
-              return;
-            }
-            const body = readBrandingAsset(name, brandingDir, defaultManifest);
-            if (!body) return next();
-            res.statusCode = 200;
-            res.setHeader("Content-Type", BRANDING_FILES[name]);
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("X-Content-Type-Options", "nosniff");
-            res.setHeader("Content-Security-Policy", BRANDING_CSP);
-            res.end(req.method === "HEAD" ? undefined : body);
-          });
+          server.middlewares.use("/branding", brandingMiddleware);
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use("/branding", brandingMiddleware);
         },
         generateBundle() {
           for (const file of BRANDING_FILE_NAMES) {
