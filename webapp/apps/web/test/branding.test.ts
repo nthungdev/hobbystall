@@ -1,7 +1,13 @@
+import {
+  BRANDING_FILE_NAMES,
+  BRANDING_FILES,
+  isBrandingFile,
+} from "@hobbystall/shared";
 import { describe, expect, it } from "vitest";
 import {
   appInitial,
   brandHtml,
+  buildWebManifest,
   DEFAULT_SOURCE_URL,
   sourceUrl,
 } from "@/lib/branding";
@@ -21,10 +27,20 @@ describe("app name", () => {
     expect(appInitial(name)).toBe(letter);
   });
 
-  it("puts the name and letter in index.html", () => {
+  it("links the fixed branding files in index.html without an inline SVG", () => {
+    expect(html).toContain('href="/branding/favicon.png"');
+    expect(html).toContain('type="image/png"');
+    expect(html).toContain('sizes="32x32"');
+    expect(html).toContain('href="/branding/apple-touch-icon.png"');
+    expect(html).toContain('sizes="180x180"');
+    expect(html).toContain('href="/branding/site.webmanifest"');
+    expect(html).not.toContain("data:image/svg+xml");
+  });
+
+  it("puts the name in index.html while keeping branding links", () => {
     const branded = brandHtml(html, "Card Shop");
     expect(branded).toContain("<title>Card Shop</title>");
-    expect(branded).toContain("fill='white'%3EC%3C/text%3E");
+    expect(branded).toContain('href="/branding/favicon.png"');
     expect(branded).not.toContain("HobbyStall");
   });
 
@@ -36,6 +52,53 @@ describe("app name", () => {
     expect(brandHtml(html, "</title><script>$& & Co")).toContain(
       "<title>&lt;/title&gt;&lt;script&gt;$&amp; &amp; Co</title>",
     );
+  });
+});
+
+describe("web manifest and allowlist", () => {
+  it("builds a valid standalone manifest with the app name", () => {
+    const manifest = JSON.parse(buildWebManifest("Card Shop (Staging)"));
+    expect(manifest).toEqual({
+      name: "Card Shop (Staging)",
+      short_name: "Card Shop (Staging)",
+      display: "standalone",
+      icons: [
+        {
+          src: "/branding/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          src: "/branding/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+    });
+  });
+
+  it("allowlists only the five PNGs and site.webmanifest", () => {
+    expect(BRANDING_FILE_NAMES).toEqual([
+      "favicon.png",
+      "apple-touch-icon.png",
+      "icon-192.png",
+      "icon-512.png",
+      "logo.png",
+      "site.webmanifest",
+    ]);
+    expect(BRANDING_FILES["site.webmanifest"]).toBe(
+      "application/manifest+json",
+    );
+    for (const bad of [
+      "favicon.svg",
+      "logo.svg",
+      "other.png",
+      "../favicon.png",
+      "__proto__",
+      "toString",
+    ]) {
+      expect(isBrandingFile(bad)).toBe(false);
+    }
   });
 });
 
